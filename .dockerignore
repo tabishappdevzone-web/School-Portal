@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+api/.pgdata
+api/storage
+api/backups
+api/.env
+mobile
+.git
+.claude
+*.log

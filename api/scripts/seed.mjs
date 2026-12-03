@@ -1,0 +1,614 @@
+// Loads demonstration data (development only).
+//   Bright Future School (code: bfschool) — full sample school
+//   Green Valley School  (code: gvschool) — small second school, used to prove tenant isolation
+//   Platform             (code: platform) — Super Admin
+// All demo accounts use the password in DEMO_PASSWORD below.
+import pg from 'pg';
+import bcrypt from 'bcryptjs';
+import crypto from 'node:crypto';
+import { env, encrypt, searchHash } from './lib.mjs';
+
+if (env.NODE_ENV === 'production') { console.error('Refusing to seed demo data in production.'); process.exit(1); }
+
+export const DEMO_PASSWORD = 'Portal@2026';
+const client = new pg.Client({ connectionString: env.DATABASE_ADMIN_URL });
+await client.connect();
+await client.query('SET search_path = portal, public');
+
+const q = async (sql, params) => (await client.query(sql, params)).rows;
+const one = async (sql, params) => (await q(sql, params))[0];
+
+if (await one(`SELECT 1 FROM tenant WHERE code = 'bfschool'`)) {
+  console.log('Demo data already present (tenant bfschool exists). Run "npm run db:reset" to start again.');
+  await client.end();
+  process.exit(0);
+}
+
+let seed = 20261202;
+const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+const pick = a => a[Math.floor(rnd() * a.length)];
+const int = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+
+const FIRST_M = ['Ali', 'Ahmed', 'Hassan', 'Usman', 'Zain', 'Hamza', 'Bilal', 'Saad', 'Abdullah', 'Ibrahim', 'Omar', 'Danish', 'Faizan', 'Rayan', 'Arham', 'Hadi', 'Moiz', 'Taha', 'Areeb', 'Shayan'];
+const FIRST_F = ['Ayesha', 'Fatima', 'Maham', 'Zoya', 'Hania', 'Sara', 'Hira', 'Iqra', 'Aleena', 'Mahnoor', 'Eman', 'Anaya', 'Zainab', 'Khadija', 'Inaya', 'Hareem', 'Laiba', 'Minahil', 'Rida', 'Noor'];
+const LAST = ['Khan', 'Ahmed', 'Raza', 'Malik', 'Hussain', 'Iqbal', 'Sheikh', 'Butt', 'Qureshi', 'Chaudhry', 'Siddiqui', 'Mirza', 'Javed', 'Akhtar', 'Aslam', 'Farooq', 'Nawaz', 'Rashid', 'Tariq', 'Saleem'];
+const FATHER = ['Imran', 'Khalid', 'Tariq', 'Asif', 'Naveed', 'Kamran', 'Shahid', 'Faisal', 'Zahid', 'Sajid', 'Waqas', 'Adnan', 'Rizwan', 'Nadeem', 'Arshad'];
+
+const pw = await bcrypt.hash(DEMO_PASSWORD, 10);
+const roleId = async code => (await one(`SELECT id FROM role WHERE code = $1 AND tenant_id IS NULL`, [code])).id;
+const ROLE = {};
+for (const c of ['super_admin', 'school_admin', 'principal', 'teacher', 'accountant', 'student', 'parent', 'receptionist', 'librarian', 'transport_manager']) ROLE[c] = await roleId(c);
+
+async function user(tenantId, fullName, { email = null, mobile = null, roles = [], status = 'active', password = true } = {}) {
+  const u = await one(
+    `INSERT INTO app_user (tenant_id, full_name, email, mobile, password_hash, status) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+    [tenantId, fullName, email, mobile, password ? pw : null, status]);
+  for (const r of roles) await q(`INSERT INTO user_role (tenant_id, user_id, role_id, valid_from) VALUES ($1,$2,$3,'2026-01-01')`, [tenantId, u.id, ROLE[r]]);
+  return u.id;
+}
+async function counter(tenantId, name, value) {
+  await q(`INSERT INTO tenant_counter (tenant_id, name, value) VALUES ($1,$2,$3) ON CONFLICT (tenant_id, name) DO UPDATE SET value = $3`, [tenantId, name, value]);
+}
+const settings = (prefix, extra = {}) => JSON.stringify({
+  profile: { address: '12-B Model Town', city: 'Lahore', phone: '+92 42 3500 0000', email: 'info@school.example.pk', website: '' },
+  branding: { logoFileId: null, letterheadText: '' },
+  numbering: { applicationPrefix: prefix, grPrefix: 'GR', employeePrefix: 'EMP' },
+  calendar: { workingDays: [1, 2, 3, 4, 5, 6], schoolStart: '08:00', schoolEnd: '14:00' },
+  admissions: { open: true, requireBform: false },
+  accounts: { phone: '+92 42 3500 0001', whatsapp: '+92 300 1110003', hours: 'Mon–Sat 08:00–14:00' },
+  ...extra,
+});
+
+await client.query('BEGIN');
+try {
+  // ---------------------------------------------------------------- platform
+  const platform = await one(`INSERT INTO tenant (code, name, settings) VALUES ('platform', 'School Portal Platform', '{}') RETURNING id`);
+  await user(platform.id, 'Platform Operator', { email: 'superadmin@schoolportal.pk', mobile: '+923000000001', roles: ['super_admin'] });
+
+  // ------------------------------------------------------- Bright Future School
+  const t = (await one(`INSERT INTO tenant (code, name, settings) VALUES ('bfschool', 'Bright Future School', $1) RETURNING id`, [settings('BFS')])).id;
+  const main = (await one(`INSERT INTO campus (tenant_id, name, address, latitude, longitude, geofence_m) VALUES ($1,'Main Campus','12-B Model Town, Lahore',31.4805,74.3239,200) RETURNING id`, [t])).id;
+  const north = (await one(`INSERT INTO campus (tenant_id, name, address) VALUES ($1,'North Campus','45 Johar Town, Lahore') RETURNING id`, [t])).id;
+  const s2627 = (await one(`INSERT INTO academic_session (tenant_id, name, starts_on, ends_on, is_active) VALUES ($1,'2026-27','2026-04-01','2027-03-31',true) RETURNING id`, [t])).id;
+  const s2728 = (await one(`INSERT INTO academic_session (tenant_id, name, starts_on, ends_on) VALUES ($1,'2027-28','2027-04-01','2028-03-31') RETURNING id`, [t])).id;
+
+  // Staff with logins
+  const adminU = await user(t, 'Ayesha Khan', { email: 'admin@brightfuture.edu.pk', mobile: '+923001110001', roles: ['school_admin'] });
+  const principalU = await user(t, 'Ahmed Raza', { email: 'principal@brightfuture.edu.pk', mobile: '+923001110002', roles: ['principal'] });
+  const accountantU = await user(t, 'Bilal Qureshi', { email: 'accounts@brightfuture.edu.pk', mobile: '+923001110003', roles: ['accountant'] });
+  const receptionU = await user(t, 'Hira Malik', { email: 'admissions@brightfuture.edu.pk', mobile: '+923001110004', roles: ['receptionist'] });
+  let emp = 0;
+  const staffRow = async (userId, name, designation, department, campus, gender, cnic = null) => (await one(
+    `INSERT INTO staff (tenant_id, user_id, campus_id, employee_no, full_name, designation, department, gender, joining_date, cnic_no, cnic_hash, qualification)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+    [t, userId, campus, `EMP-${String(++emp).padStart(4, '0')}`, name, designation, department, gender,
+      `20${int(15, 25)}-0${int(1, 9)}-1${int(0, 9)}`, encrypt(cnic), searchHash(cnic), pick(['M.A. Education', 'M.Sc.', 'B.Ed.', 'M.Phil.', 'B.A.'])])).id;
+  await staffRow(adminU, 'Ayesha Khan', 'School Coordinator', 'Administration', main, 'female', '35202-1234567-2');
+  await staffRow(principalU, 'Ahmed Raza', 'Principal', 'Administration', main, 'male', '35202-7654321-1');
+  await staffRow(accountantU, 'Bilal Qureshi', 'Accountant', 'Accounts', main, 'male');
+  await staffRow(receptionU, 'Hira Malik', 'Admissions Officer', 'Administration', main, 'female');
+
+  const teachers = [];
+  const TEACHER_NAMES = [['Sana Malik', 'f'], ['Usman Tariq', 'm'], ['Rabia Iqbal', 'f'], ['Kamran Akhtar', 'm'], ['Nadia Siddiqui', 'f'],
+    ['Faisal Mirza', 'm'], ['Amna Javed', 'f'], ['Zahid Hussain', 'm'], ['Mehwish Butt', 'f'], ['Saima Nawaz', 'f'], ['Adnan Farooq', 'm'], ['Uzma Rashid', 'f']];
+  for (const [i, [name, g]] of TEACHER_NAMES.entries()) {
+    const campus = i < 8 ? main : north;
+    const uid = await user(t, name, { email: `${name.split(' ')[0].toLowerCase()}@brightfuture.edu.pk`, mobile: `+92300222${String(i + 1).padStart(4, '0')}`, roles: ['teacher'] });
+    teachers.push({ id: await staffRow(uid, name, i % 3 === 0 ? 'Senior Teacher' : 'Subject Teacher', 'Teaching', campus, g === 'f' ? 'female' : 'male'), campus, name });
+  }
+  // A teacher who is also a parent (multi-role, FR-IDENT-04) — Sana Malik gets the parent role below.
+  const sanaUser = (await one(`SELECT id FROM app_user WHERE email = 'sana@brightfuture.edu.pk'`)).id;
+  // Staff without logins
+  for (const [name, d, g] of [['Rashid Mehmood', 'Office Assistant', 'm'], ['Kiran Shah', 'Librarian', 'f'], ['Javed Iqbal', 'Transport Manager', 'm']]) {
+    await staffRow(null, name, d, d === 'Office Assistant' ? 'Administration' : d.split(' ')[0], main, g === 'f' ? 'female' : 'male');
+  }
+  await q(`UPDATE staff SET status = 'on_leave' WHERE full_name = 'Faisal Mirza' AND tenant_id = $1`, [t]);
+  await counter(t, 'employee_no', emp);
+
+  // Subjects
+  const SUBJECTS = [['ENG', 'English'], ['URD', 'Urdu'], ['MATH', 'Mathematics'], ['SCI', 'Science'], ['ISL', 'Islamiat'], ['SST', 'Social Studies'], ['COMP', 'Computer'], ['ART', 'Art', 'activity']];
+  const subj = {};
+  for (const [code, name, kind = 'theory'] of SUBJECTS) subj[code] = (await one(`INSERT INTO subject (tenant_id, code, name, kind) VALUES ($1,$2,$3,$4) RETURNING id`, [t, code, name, kind])).id;
+
+  // Classes and sections
+  const CLASSES = [['Playgroup', main, 3, 4], ['Nursery', main, 4, 5], ['KG', main, 5, 6], ['Class 1', main, 5, 7], ['Class 2', main, 6, 8],
+    ['Class 3', main, 7, 9], ['Class 4', north, 8, 10], ['Class 5', north, 9, 11], ['Class 6', north, 10, 12]];
+  const sections = [];
+  for (const [i, [name, campus, minAge, maxAge]] of CLASSES.entries()) {
+    const cls = (await one(`INSERT INTO school_class (tenant_id, campus_id, name, sort_order, min_age, max_age) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+      [t, campus, name, i + 1, minAge, maxAge])).id;
+    const nSec = i >= 3 && i <= 5 ? 2 : 1;
+    for (let s = 0; s < nSec; s++) {
+      const campusTeachers = teachers.filter(x => x.campus === campus);
+      const ct = campusTeachers[(i + s) % campusTeachers.length];
+      const sec = (await one(`INSERT INTO section (tenant_id, class_id, session_id, name, class_teacher_id) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+        [t, cls, s2627, 'AB'[s], ct.id])).id;
+      sections.push({ id: sec, classId: cls, className: name, name: 'AB'[s], campus, minAge });
+      // Subject teachers
+      for (const [k, code] of ['ENG', 'URD', 'MATH', 'SCI'].entries()) {
+        const tt = campusTeachers[(i + s + k) % campusTeachers.length];
+        await q(`INSERT INTO teacher_assignment (tenant_id, section_id, subject_id, staff_id, valid_from) VALUES ($1,$2,$3,$4,'2026-04-01')`, [t, sec, subj[code], tt.id]);
+      }
+    }
+    // Next session: one section per class, so promotion can be demonstrated
+    await q(`INSERT INTO section (tenant_id, class_id, session_id, name) VALUES ($1,$2,$3,'A')`, [t, cls, s2728]);
+  }
+
+  // Students + guardians
+  let gr = 0;
+  const guardians = [];
+  const mkGuardian = async (last) => {
+    const name = `${pick(FATHER)} ${last}`;
+    const mobile = `+92301${String(1000000 + guardians.length * 37 + int(0, 30)).padStart(7, '0')}`;
+    if (guardians.some(g => g.mobile === mobile)) return mkGuardian(last);
+    const uid = await user(t, name, { mobile, roles: ['parent'], status: guardians.length % 4 === 0 ? 'active' : 'invited', password: guardians.length % 4 === 0 });
+    const g = (await one(`INSERT INTO guardian (tenant_id, user_id, full_name, mobile, whatsapp_no) VALUES ($1,$2,$3,$4,$4) RETURNING id`, [t, uid, name, mobile])).id;
+    for (const ch of ['whatsapp', 'sms']) {
+      await q(`INSERT INTO messaging_consent (tenant_id, guardian_id, channel, status, source, consent_text_version) VALUES ($1,$2,$3,'opted_in','import','consent-v1-2026-12')`, [t, g, ch]);
+    }
+    const rec = { id: g, userId: uid, mobile, last, name };
+    guardians.push(rec);
+    return rec;
+  };
+  // A demo parent with two children and a password, easy to sign in as
+  const demoParentUser = await user(t, 'Imran Sheikh', { email: 'parent@example.pk', mobile: '+923331234567', roles: ['parent'] });
+  const demoParent = (await one(`INSERT INTO guardian (tenant_id, user_id, full_name, mobile, whatsapp_no) VALUES ($1,$2,'Imran Sheikh','+923331234567','+923331234567') RETURNING id`, [t, demoParentUser])).id;
+  // Sana Malik (teacher) is also a guardian
+  await q(`INSERT INTO user_role (tenant_id, user_id, role_id, valid_from) VALUES ($1,$2,$3,'2026-01-01')`, [t, sanaUser, ROLE.parent]);
+  const sanaGuardian = (await one(`INSERT INTO guardian (tenant_id, user_id, full_name, mobile, whatsapp_no) VALUES ($1,$2,'Sana Malik','+923002220001','+923002220001') RETURNING id`, [t, sanaUser])).id;
+
+  const addStudent = async (sec, { name, gender, last, guardianId, relationship = 'father', bform = null, medical = null }) => {
+    gr++;
+    const age = sec.minAge + int(0, 1);
+    const dob = `${2026 - age}-${String(int(1, 12)).padStart(2, '0')}-${String(int(1, 28)).padStart(2, '0')}`;
+    const st = (await one(
+      `INSERT INTO student (tenant_id, gr_no, full_name, date_of_birth, gender, bform_no, bform_hash, medical_notes, address)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+      [t, `GR-${String(gr).padStart(5, '0')}`, name, dob, gender, encrypt(bform), searchHash(bform), encrypt(medical), `${int(1, 300)}-${pick(['A', 'B', 'C', 'D'])} ${pick(['Model Town', 'Johar Town', 'Gulberg', 'DHA', 'Faisal Town'])}, Lahore`])).id;
+    const roll = (await one(`SELECT COALESCE(max(roll_no::int),0)+1 AS n FROM enrolment WHERE section_id = $1`, [sec.id])).n;
+    await q(`INSERT INTO enrolment (tenant_id, student_id, session_id, section_id, roll_no, valid_from, change_reason) VALUES ($1,$2,$3,$4,$5,'2026-04-01','admission')`,
+      [t, st, s2627, sec.id, String(roll)]);
+    await q(`INSERT INTO student_guardian (tenant_id, student_id, guardian_id, relationship) VALUES ($1,$2,$3,$4)`, [t, st, guardianId, relationship]);
+    return st;
+  };
+
+  const hamza = await addStudent(sections.find(s => s.className === 'Class 3'), { name: 'Hamza Sheikh', gender: 'male', last: 'Sheikh', guardianId: demoParent, bform: '35202-1112223-5', medical: 'Mild asthma — inhaler in school bag.' });
+  await addStudent(sections.find(s => s.className === 'Class 1'), { name: 'Zoya Sheikh', gender: 'female', last: 'Sheikh', guardianId: demoParent });
+  await addStudent(sections.find(s => s.className === 'KG'), { name: 'Rayan Malik', gender: 'male', last: 'Malik', guardianId: sanaGuardian, relationship: 'mother' });
+
+  for (const sec of sections) {
+    const n = int(10, 14);
+    for (let k = 0; k < n; k++) {
+      const female = rnd() < 0.5;
+      const last = pick(LAST);
+      // ~15% of children share a guardian with an earlier child (siblings)
+      const g = guardians.length > 5 && rnd() < 0.15 ? pick(guardians) : await mkGuardian(last);
+      await addStudent(sec, { name: `${female ? pick(FIRST_F) : pick(FIRST_M)} ${g.last}`, gender: female ? 'female' : 'male', last: g.last, guardianId: g.id,
+        bform: rnd() < 0.3 ? `35202-${int(1000000, 9999999)}-${int(1, 9)}` : null });
+    }
+  }
+  await counter(t, 'gr_no', gr);
+
+  // Admission applications in several states
+  const APPS = [
+    ['submitted', 'Class 1', 'Maryam Aslam', 'female', '2020-06-14', 'Tariq Aslam', '+923451112201', 0],
+    ['submitted', 'KG', 'Hadi Farooq', 'male', '2021-02-03', 'Nadeem Farooq', '+923451112202', 1],
+    ['under_review', 'Class 3', 'Eman Rashid', 'female', '2018-09-21', 'Waqas Rashid', '+923451112203', 2],
+    ['test_scheduled', 'Class 5', 'Taha Siddiqui', 'male', '2016-11-02', 'Asif Siddiqui', '+923451112204', 3],
+    ['waitlisted', 'Class 2', 'Anaya Mirza', 'female', '2019-01-30', 'Kamran Mirza', '+923451112205', 5],
+    ['rejected', 'Class 6', 'Moiz Javed', 'male', '2013-03-11', 'Sajid Javed', '+923451112206', 8],
+    ['submitted', 'Class 1', 'Maryam Aslam', 'female', '2020-06-14', 'Tariq Aslam', '+923451112201', 0], // duplicate of the first
+  ];
+  let appNo = 0;
+  for (const [status, className, child, gender, dob, gName, mobile, daysAgo] of APPS) {
+    const cls = sections.find(s => s.className === className);
+    appNo++;
+    const fd = { student: { fullName: child, dateOfBirth: dob, gender, previousSchool: rnd() < 0.5 ? 'Little Stars Montessori' : null, bformEnc: null, bformHash: null, bformMasked: null },
+      guardian: { fullName: gName, relationship: 'father', mobile, email: null },
+      consent: { messagingConsent: true, textVersion: 'consent-v1-2026-12', at: new Date().toISOString(), ip: null, mobileVerified: true }, source: 'web' };
+    const a = (await one(
+      `INSERT INTO admission_application (tenant_id, application_no, session_id, class_id, form_data, status, idempotency_key, guardian_mobile, submitted_at, test_at, possible_duplicate, decided_at, decided_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8, now() - ($9 || ' days')::interval, $10, $11, $12, $13) RETURNING id`,
+      [t, `BFS-2028-${String(appNo).padStart(4, '0')}`, s2728, cls.classId, JSON.stringify(fd), status, crypto.randomUUID(), mobile, String(daysAgo),
+        status === 'test_scheduled' ? new Date(Date.now() + 3 * 86400_000).toISOString() : null, child === 'Maryam Aslam',
+        ['rejected', 'waitlisted'].includes(status) ? new Date().toISOString() : null, ['rejected', 'waitlisted'].includes(status) ? principalU : null])).id;
+    await q(`INSERT INTO application_status_history (tenant_id, application_id, from_status, to_status, reason, changed_at) VALUES ($1,$2,NULL,'submitted','Submitted online', now() - ($3 || ' days')::interval)`, [t, a, String(daysAgo)]);
+    if (status !== 'submitted') {
+      await q(`INSERT INTO application_status_history (tenant_id, application_id, from_status, to_status, reason, actor_id) VALUES ($1,$2,'submitted',$3,$4,$5)`,
+        [t, a, status, status === 'rejected' ? 'Class is full for the 2027-28 session' : null, status === 'under_review' || status === 'test_scheduled' ? receptionU : principalU]);
+    }
+  }
+  await counter(t, 'application_no:2028', appNo);
+  await q(`INSERT INTO admission_inquiry (tenant_id, source, guardian_name, mobile, class_wanted, notes) VALUES
+           ($1,'walk_in','Shahid Butt','+923211234567','Class 2','Asked about transport'),
+           ($1,'phone','Farah Naz','+923221234567','Nursery',NULL)`, [t]);
+
+  // Holidays
+  await q(`INSERT INTO holiday (tenant_id, starts_on, ends_on, title) VALUES
+           ($1,'2026-12-25','2026-12-25','Quaid-e-Azam Day'),
+           ($1,'2026-12-26','2027-01-01','Winter break'),
+           ($1,'2027-02-05','2027-02-05','Kashmir Solidarity Day')`, [t]);
+
+  // ============================ Phase 2 demo data ============================
+  const TZ_OFFSET_MIN = 5 * 60; // Asia/Karachi, UTC+5, no DST
+  const localNow = new Date(Date.now() + TZ_OFFSET_MIN * 60000);
+  const today = localNow.toISOString().slice(0, 10);
+  const addD = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const dowOf = d => ((new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7) + 1;
+  const utc = (date, hm) => new Date(Date.parse(`${date}T${hm}:00Z`) - TZ_OFFSET_MIN * 60000).toISOString();
+  const holidaysOn = d => ['2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-02-05'].includes(d);
+
+  // Class teachers also teach Islamiat and Computer in their own section
+  for (const sec of sections) {
+    const ct = (await one(`SELECT class_teacher_id FROM section WHERE id = $1`, [sec.id])).class_teacher_id;
+    for (const code of ['ISL', 'COMP']) {
+      await q(`INSERT INTO teacher_assignment (tenant_id, section_id, subject_id, staff_id, valid_from) VALUES ($1,$2,$3,$4,'2026-04-01')`, [t, sec.id, subj[code], ct]);
+    }
+  }
+
+  // Bell schedule: 7 periods, break 10:00–10:20, Monday–Saturday
+  const PERIODS = [['08:00', '08:40'], ['08:40', '09:20'], ['09:20', '10:00'], ['10:20', '11:00'], ['11:00', '11:40'], ['11:40', '12:20'], ['12:20', '13:00']];
+  const periodId = {};
+  for (const campus of [main, north]) {
+    for (let dow = 1; dow <= 6; dow++) {
+      for (const [i, [s, e]] of PERIODS.entries()) {
+        periodId[`${campus}|${dow}|${i + 1}`] = (await one(
+          `INSERT INTO period (tenant_id, campus_id, day_of_week, period_no, starts_at, ends_at) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [t, campus, dow, i + 1, s, e])).id;
+      }
+    }
+    // Published timetable, built greedily without teacher clashes
+    const v = (await one(`INSERT INTO timetable_version (tenant_id, campus_id, session_id, status, effective_from, published_by, published_at)
+                          VALUES ($1,$2,$3,'published','2026-04-01',$4, now() - interval '200 days') RETURNING id`, [t, campus, s2627, adminU])).id;
+    const busy = new Set();
+    const campusSecs = sections.filter(s => s.campus === campus);
+    for (const [si, sec] of campusSecs.entries()) {
+      const asg = await q(`SELECT subject_id, staff_id FROM teacher_assignment WHERE section_id = $1 ORDER BY subject_id`, [sec.id]);
+      for (let dow = 1; dow <= 6; dow++) {
+        for (let p = 1; p <= 7; p++) {
+          const pid = periodId[`${campus}|${dow}|${p}`];
+          for (let k = 0; k < asg.length; k++) {
+            const a = asg[(dow * 7 + p + si + k) % asg.length];
+            if (busy.has(`${pid}|${a.staff_id}`)) continue;
+            busy.add(`${pid}|${a.staff_id}`);
+            await q(`INSERT INTO timetable_entry (tenant_id, version_id, period_id, section_id, subject_id, staff_id, room) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+              [t, v, pid, sec.id, a.subject_id, a.staff_id, `R-${sec.className.replace(/\D/g, '') || sec.className.slice(0, 2)}${sec.name}`]);
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  // Attendance for the last three weeks of working days (today stays unmarked for the demo)
+  const days = [];
+  for (let d = addD(today, -1); days.length < 15; d = addD(d, -1)) if (dowOf(d) <= 6 && !holidaysOn(d)) days.push(d);
+  const enrols = await q(`SELECT e.id, e.student_id FROM enrolment e WHERE e.tenant_id = $1 AND e.status = 'active'`, [t]);
+  for (const d of days) {
+    const rows = enrols.map(e => {
+      const r = rnd();
+      return [e.id, r < 0.9 ? 'present' : r < 0.95 ? 'absent' : r < 0.985 ? 'late' : 'leave'];
+    });
+    await client.query(
+      `INSERT INTO attendance_record (tenant_id, enrolment_id, on_date, status, marked_by, marked_at, source)
+       SELECT $1, x.e::uuid, $2, x.s, $3, ($2::date + time '08:30') AT TIME ZONE 'Asia/Karachi', 'web'
+         FROM unnest($4::text[], $5::text[]) AS x(e, s)`, [t, d, adminU, rows.map(r => r[0]), rows.map(r => r[1])]);
+  }
+  // Staff attendance history: everyone present, and Kamran Akhtar absent today (substitution demo)
+  const allStaff = await q(`SELECT id FROM staff WHERE tenant_id = $1 AND status = 'active'`, [t]);
+  for (const d of days.slice(0, 5)) {
+    for (const s of allStaff) await q(`INSERT INTO staff_attendance (tenant_id, staff_id, on_date, status, source, marked_by, check_in_at) VALUES ($1,$2,$3,'present','admin',$4, $5)`,
+      [t, s.id, d, adminU, utc(d, '07:50')]);
+  }
+  const kamran = teachers.find(x => x.name === 'Kamran Akhtar');
+  if (dowOf(today) <= 6) await q(`INSERT INTO staff_attendance (tenant_id, staff_id, on_date, status, source, marked_by) VALUES ($1,$2,$3,'absent','admin',$4)`, [t, kamran.id, today, adminU]);
+
+  // Leave: one pending (future) and one approved (past) for Hamza
+  await q(`INSERT INTO leave_application (tenant_id, applicant_type, student_id, submitted_by, from_date, to_date, leave_type, reason, status)
+           VALUES ($1,'student',$2,$3,$4,$5,'family','Family wedding in Faisalabad','pending')`, [t, hamza, demoParentUser, addD(today, 3), addD(today, 4)]);
+  const pastLeave = (await one(`INSERT INTO leave_application (tenant_id, applicant_type, student_id, submitted_by, from_date, to_date, leave_type, reason, status)
+           VALUES ($1,'student',$2,$3,$4,$4,'sick','Fever','approved') RETURNING id`, [t, hamza, demoParentUser, days[6]])).id;
+  const class3a = sections.find(s => s.className === 'Class 3' && s.name === 'A');
+  const ct3a = (await one(`SELECT st.id, st.user_id FROM section s JOIN staff st ON st.id = s.class_teacher_id WHERE s.id = $1`, [class3a.id]));
+  await q(`INSERT INTO leave_decision (tenant_id, leave_id, decision, remark, decided_by) VALUES ($1,$2,'approved','Get well soon',$3)`, [t, pastLeave, ct3a.user_id]);
+  await q(`UPDATE attendance_record SET status = 'leave', source = 'leave_auto' WHERE on_date = $1 AND enrolment_id IN (SELECT id FROM enrolment WHERE student_id = $2)`, [days[6], hamza]);
+
+  // Daily diary for today in Class 3-A (by its subject teachers) incl. homework with online submission
+  if (dowOf(today) <= 6 && !holidaysOn(today)) {
+    const asg3a = await q(`SELECT ta.subject_id, ta.staff_id, sb.code FROM teacher_assignment ta JOIN subject sb ON sb.id = ta.subject_id WHERE ta.section_id = $1`, [class3a.id]);
+    for (const a of asg3a.filter(x => ['ENG', 'MATH', 'SCI'].includes(x.code))) {
+      const isHw = a.code !== 'SCI';
+      let hw = null;
+      if (isHw) hw = (await one(`INSERT INTO homework (tenant_id, section_id, subject_id, created_by, title, details, due_on, allow_submission, status, publish_at)
+                                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'published', now()) RETURNING id`,
+        [t, class3a.id, a.subject_id, a.staff_id, a.code === 'ENG' ? 'Write 5 sentences about your favourite animal' : 'Exercise 4.2, questions 1–10',
+          a.code === 'ENG' ? 'Use capital letters and full stops.' : 'Show your working.', addD(today, 2), a.code === 'ENG'])).id;
+      await q(`INSERT INTO diary_entry (tenant_id, section_id, subject_id, entry_date, entry_type, title, details, homework_id, status, publish_at, created_by)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'published', now(), $9)`,
+        [t, class3a.id, a.subject_id, today, isHw ? 'homework' : 'classwork',
+          isHw ? (a.code === 'ENG' ? 'Write 5 sentences about your favourite animal' : 'Exercise 4.2, questions 1–10') : 'Parts of a plant — diagram and labelling',
+          isHw ? null : 'We labelled root, stem, leaf and flower. Bring a leaf tomorrow.', hw, a.staff_id]);
+    }
+  }
+
+  // Weekly planner (submitted) by Usman Tariq for one of his subjects
+  const usman = teachers.find(x => x.name === 'Usman Tariq');
+  const uAsg = await one(`SELECT section_id, subject_id FROM teacher_assignment WHERE staff_id = $1 LIMIT 1`, [usman.id]);
+  const monday = addD(today, 1 - dowOf(today));
+  const pl = (await one(`INSERT INTO planner (tenant_id, staff_id, section_id, subject_id, period_type, start_date, end_date, status, submitted_at)
+                         VALUES ($1,$2,$3,$4,'weekly',$5,$6,'submitted', now()) RETURNING id`, [t, usman.id, uAsg.section_id, uAsg.subject_id, monday, addD(monday, 5)])).id;
+  for (const [i, topic] of ['Revision of last unit', 'New chapter: introduction', 'Practice exercises', 'Group activity', 'Short quiz'].entries()) {
+    await q(`INSERT INTO planner_item (tenant_id, planner_id, planned_date, topic, objectives, activities, coverage, sort_order) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [t, pl, addD(monday, i), topic, 'Students can explain the main idea', 'Discussion and worksheet', addD(monday, i) < today ? 'done' : 'planned', i]);
+  }
+
+  // Notices, an urgent popup for parents and an important one for teachers
+  await q(`INSERT INTO notice (tenant_id, title, body, audience, publish_at, status, created_by, category) VALUES
+           ($1,'Winter uniform from Monday','Students should wear the winter uniform (navy sweater) from Monday.', '{"roles":["parent","student"]}', now() - interval '2 days','published',$2,'general'),
+           ($1,'Parent-teacher meeting','PTM for all classes will be held next Saturday, 9:00–12:00.', '{"roles":["parent","teacher"]}', now() - interval '1 day','published',$2,'event')`, [t, principalU]);
+  const ann = (await one(`INSERT INTO announcement (tenant_id, title, message, priority, audience, starts_at, ends_at, status, created_by)
+           VALUES ($1,'School closes early on Friday','Due to the city marathon, school will close at 11:30 on Friday. Please arrange pick-up.','urgent','{"roles":["parent"]}', now() - interval '1 hour', now() + interval '5 days','active',$2) RETURNING id`, [t, principalU])).id;
+  const parentUsers = await q(`SELECT DISTINCT g.user_id FROM guardian g WHERE g.tenant_id = $1 AND g.user_id IS NOT NULL`, [t]);
+  for (const u of parentUsers) await q(`INSERT INTO announcement_recipient (announcement_id, user_id, tenant_id) VALUES ($1,$2,$3)`, [ann, u.user_id, t]);
+  await q(`UPDATE announcement SET recipient_count = $2 WHERE id = $1`, [ann, parentUsers.length]);
+  await q(`INSERT INTO calendar_event (tenant_id, title, kind, starts_on, ends_on, details, created_by) VALUES ($1,'Parent-teacher meeting','ptm',$2,$2,'All classes, 9:00–12:00',$3),
+           ($1,'Mid-term examinations','exam',$4,$5,'Date sheet on the notice board',$3)`, [t, addD(monday, 12), principalU, addD(today, 20), addD(today, 26)]);
+
+  // Principal's appointment availability: Mon–Fri 11:00–13:00, 15-minute slots, next 30 days
+  for (let dow = 1; dow <= 5; dow++) {
+    await q(`INSERT INTO appointment_availability (tenant_id, host_user_id, day_of_week, start_time, end_time, slot_minutes, max_per_day, valid_from) VALUES ($1,$2,$3,'11:00','13:00',15,6,$4)`,
+      [t, principalU, dow, today]);
+  }
+  for (let i = 1; i <= 30; i++) {
+    const d = addD(today, i);
+    if (dowOf(d) > 5 || holidaysOn(d)) continue;
+    for (let m = 0; m < 120; m += 15) {
+      const start = utc(d, `${String(11 + Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+      await q(`INSERT INTO appointment_slot (tenant_id, host_user_id, during) VALUES ($1,$2,tstzrange($3::timestamptz, $3::timestamptz + interval '15 minutes'))`, [t, principalU, start]);
+    }
+  }
+
+  // A meeting from Class 3-A's class teacher with Hamza's guardian, a conversation and a complaint
+  const meet = (await one(`INSERT INTO meeting_invitation (tenant_id, organiser_id, title, purpose, starts_at, ends_at, mode, venue, related_student_id, section_id)
+           VALUES ($1,$2,'Progress discussion','Discuss Hamza''s reading progress',$3,$4,'in_person','Class 3-A room',$5,$6) RETURNING id`,
+    [t, ct3a.user_id, utc(addD(today, 5), '12:30'), utc(addD(today, 5), '13:00'), hamza, class3a.id])).id;
+  await q(`INSERT INTO meeting_invitee (meeting_id, guardian_id, tenant_id) VALUES ($1,$2,$3)`, [meet, demoParent, t]);
+  const conv = (await one(`INSERT INTO conversation (tenant_id, student_id, kind, subject, last_message_at) VALUES ($1,$2,'guardian_teacher','Reading books', now()) RETURNING id`, [t, hamza])).id;
+  await q(`INSERT INTO conversation_participant (conversation_id, user_id, last_read_at) VALUES ($1,$2, now()), ($1,$3, NULL)`, [conv, demoParentUser, ct3a.user_id]);
+  await q(`INSERT INTO message (tenant_id, conversation_id, sender_id, body, sent_at) VALUES ($1,$2,$3,'Assalam-o-Alaikum, which reading book should Hamza bring this week?', now() - interval '3 hours')`,
+    [t, conv, demoParentUser]);
+  const cmp = (await one(`INSERT INTO complaint_ticket (tenant_id, ticket_no, raised_by, category, priority, description, student_id, subject, due_by)
+           VALUES ($1,'CMP-00001',$2,'transport','normal','The school van arrived 25 minutes late on Monday and Tuesday.',$3,'Van late two days', now() + interval '2 days') RETURNING id`,
+    [t, demoParentUser, hamza])).id;
+  await q(`INSERT INTO complaint_event (tenant_id, ticket_id, action, note, actor_id) VALUES ($1,$2,'opened','Van late two days',$3)`, [t, cmp, demoParentUser]);
+  await counter(t, 'complaint_no', 1);
+
+  // ============================ Phase 3 demo data ============================
+  // Fee heads and structure (tuition per class, quarterly exam fee, annual charges)
+  const head = async (code, name, hold = true) => (await one(`INSERT INTO fee_head (tenant_id, code, name, counts_for_hold) VALUES ($1,$2,$3,$4) RETURNING id`, [t, code, name, hold])).id;
+  const H = { TUITION: await head('TUITION', 'Tuition fee'), EXAM: await head('EXAM', 'Examination fee'), ANNUAL: await head('ANNUAL', 'Annual charges'),
+    COMPUTER: await head('COMPUTER', 'Computer lab fee'), LATE: await head('LATE', 'Late payment fine') };
+  const TUITION = { Playgroup: 6500, Nursery: 6500, KG: 7000, 'Class 1': 8000, 'Class 2': 8000, 'Class 3': 8500, 'Class 4': 9000, 'Class 5': 9000, 'Class 6': 9500 };
+  const classIds = [...new Set(sections.map(s => s.classId))];
+  for (const cid of classIds) {
+    const cname = sections.find(s => s.classId === cid).className;
+    await q(`INSERT INTO fee_structure_item (tenant_id, session_id, class_id, fee_head_id, amount, frequency) VALUES ($1,$2,$3,$4,$5,'monthly'), ($1,$2,$3,$6,1000,'quarterly'), ($1,$2,$3,$7,5000,'annual')`,
+      [t, s2627, cid, H.TUITION, TUITION[cname], H.EXAM, H.ANNUAL]);
+    if (/Class [3-6]/.test(cname)) await q(`INSERT INTO fee_structure_item (tenant_id, session_id, class_id, fee_head_id, amount, frequency) VALUES ($1,$2,$3,$4,800,'monthly')`, [t, s2627, cid, H.COMPUTER]);
+  }
+  await q(`UPDATE tenant SET settings = settings || '{"fees":{"fine":{"graceDays":0,"fixed":300,"perDay":0,"max":300}},"resultHold":{"enabled":true,"graceDays":7,"minAmount":0}}'::jsonb WHERE id = $1`, [t]);
+  // Sibling concession: 10% on tuition for Zoya Sheikh
+  const zoya = (await one(`SELECT id FROM student WHERE tenant_id = $1 AND full_name = 'Zoya Sheikh'`, [t])).id;
+  await q(`INSERT INTO fee_concession (tenant_id, student_id, fee_head_id, kind, value, valid_from, reason, status, requested_by, approved_by, approved_at)
+           VALUES ($1,$2,$3,'percent',10,'2026-04-01','Sibling discount','approved',$4,$5, now())`, [t, zoya, H.TUITION, accountantU, principalU]);
+
+  // Vouchers for November (due 10 Nov) and December (due 10 Dec); quarterly exam fee in October/January cycle → not in Nov/Dec
+  const activeEnrols = await q(`SELECT e.id, e.student_id, sec.class_id, c.name AS class_name FROM enrolment e JOIN section sec ON sec.id = e.section_id
+                                 JOIN school_class c ON c.id = sec.class_id WHERE e.tenant_id = $1 AND e.status = 'active'`, [t]);
+  let vseq = { '2026-11': 0, '2026-12': 0 }, rseq = 0, ref = 0;
+  const unpaidNov = new Set([hamza]);
+  activeEnrols.forEach((e, i) => { if (i % 9 === 4) unpaidNov.add(e.student_id); });
+  for (const period of ['2026-11', '2026-12']) {
+    const due = `${period}-10`, issue = `${period}-01`;
+    for (const e of activeEnrols) {
+      const lines = [[H.TUITION, TUITION[e.class_name]]];
+      if (/Class [3-6]/.test(e.class_name)) lines.push([H.COMPUTER, 800]);
+      vseq[period]++;
+      const inv = (await one(`INSERT INTO invoice (tenant_id, voucher_no, enrolment_id, period_label, issue_date, due_date, offline_ref, status, created_at)
+                              VALUES ($1,$2,$3,$4,$5,$6,$7,'issued',$5::date + time '09:00') RETURNING id`,
+        [t, `V-${period}-${String(vseq[period]).padStart(4, '0')}`, e.id, period, issue, due, `9${'4721'}${String(++ref).padStart(10, '0')}`])).id;
+      const items = [];
+      for (const [hid, amt] of lines) {
+        const disc = e.student_id === zoya && hid === H.TUITION ? Math.round(amt * 0.1) : 0;
+        items.push({ id: (await one(`INSERT INTO invoice_item (tenant_id, invoice_id, fee_head_id, amount, discount) VALUES ($1,$2,$3,$4,$5) RETURNING id`, [t, inv, hid, amt, disc])).id, net: amt - disc });
+      }
+      const earlyDec = period === '2026-12' && !unpaidNov.has(e.student_id) && vseq[period] % 3 === 0;
+      if (period === '2026-11' || earlyDec) {
+        if (period === '2026-11' && unpaidNov.has(e.student_id)) {
+          await q(`INSERT INTO invoice_item (tenant_id, invoice_id, fee_head_id, amount) VALUES ($1,$2,$3,300)`, [t, inv, H.LATE]);
+          await q(`UPDATE invoice SET status = 'overdue', fine_amount = 300 WHERE id = $1`, [inv]);
+        } else {
+          // Paid: half online (sandbox card), half at the bank
+          const total = items.reduce((n, x) => n + x.net, 0);
+          const online = rseq % 2 === 0;
+          let paidAt = period === '2026-11' ? `2026-11-${String(3 + (rseq % 7)).padStart(2, '0')}` : `2026-12-0${1 + (rseq % 3)}`;
+          if (paidAt > today) paidAt = today;
+          const tx = (await one(`INSERT INTO payment_transaction (tenant_id, provider, provider_ref, amount, method, status, idempotency_key, intent, paid_on, confirmed_at, recorded_by, created_at)
+                                 VALUES ($1,$2,$3,$4,$5,'succeeded',gen_random_uuid(),$6,$7,$7::date + time '11:00',$8,$7::date + time '10:55') RETURNING id`,
+            [t, online ? 'sandbox' : 'offline', online ? `sbx_seed_${rseq}` : `BANK-${100000 + rseq}`, total, online ? 'card' : 'bank_challan',
+              JSON.stringify([{ invoiceId: inv, amount: total.toFixed(2) }]), paidAt, online ? null : accountantU])).id;
+          for (const it of items) await q(`INSERT INTO payment_allocation (tenant_id, transaction_id, invoice_item_id, amount) VALUES ($1,$2,$3,$4)`, [t, tx, it.id, it.net]);
+          await q(`INSERT INTO receipt (tenant_id, receipt_no, transaction_id, enrolment_id, amount, issued_at) VALUES ($1,$2,$3,$4,$5,$6::date + time '11:00')`,
+            [t, `R-2026-${String(++rseq).padStart(5, '0')}`, tx, e.id, total, paidAt]);
+          await q(`UPDATE invoice SET status = 'paid' WHERE id = $1`, [inv]);
+        }
+      }
+    }
+  }
+  for (const [k, v] of Object.entries(vseq)) await counter(t, `voucher:${k}`, v);
+  await counter(t, 'receipt:2026', rseq);
+  await counter(t, 'onebill', ref);
+  await q(`INSERT INTO payment_gateway_config (tenant_id, provider) VALUES ($1,'sandbox')`, [t]);
+
+  // Grading bands
+  for (const [g, lo, hi, pass] of [['A+', 90, 100, true], ['A', 80, 89.99, true], ['B', 70, 79.99, true], ['C', 60, 69.99, true], ['D', 50, 59.99, true], ['E', 40, 49.99, true], ['F', 0, 39.99, false]]) {
+    await q(`INSERT INTO grading_band (tenant_id, grade, min_percent, max_percent, is_pass) VALUES ($1,$2,$3,$4,$5)`, [t, g, lo, hi, pass]);
+  }
+  const bands = [['A+', 90], ['A', 80], ['B', 70], ['C', 60], ['D', 50], ['E', 40], ['F', 0]];
+
+  // Published "First Term 2026" with results; holds for students with overdue November fees
+  const term = (await one(`INSERT INTO exam (tenant_id, session_id, name, exam_type, status, starts_on, ends_on, published_at, published_by)
+                           VALUES ($1,$2,'First Term 2026','mid_term','published','2026-10-12','2026-10-20','2026-11-25 10:00+05',$3) RETURNING id`, [t, s2627, principalU])).id;
+  for (const sec of sections) {
+    const asg = await q(`SELECT ta.subject_id, ta.staff_id FROM teacher_assignment ta WHERE ta.section_id = $1`, [sec.id]);
+    const subs = [];
+    for (const [k, a] of asg.entries()) {
+      subs.push({ id: (await one(`INSERT INTO exam_subject (tenant_id, exam_id, section_id, subject_id, max_marks, pass_marks, exam_date) VALUES ($1,$2,$3,$4,100,40,$5) RETURNING id`,
+        [t, term, sec.id, a.subject_id, `2026-10-${12 + k}`])).id, subject: a.subject_id, staffUser: (await one(`SELECT user_id FROM staff WHERE id = $1`, [a.staff_id])).user_id ?? adminU });
+    }
+    const students = await q(`SELECT e.id, e.student_id FROM enrolment e WHERE e.section_id = $1 AND e.status = 'active'`, [sec.id]);
+    const results = [];
+    for (const st of students) {
+      let total = 0, max = 0, passed = true; const lines = [];
+      for (const sb of subs) {
+        const absent = rnd() < 0.02;
+        const got = absent ? null : Math.min(100, Math.round(45 + rnd() * 50 + (st.student_id === hamza ? 8 : 0)));
+        await q(`INSERT INTO marks_entry (tenant_id, exam_subject_id, enrolment_id, obtained, attendance, state, entered_by, submitted_at) VALUES ($1,$2,$3,$4,$5,'locked',$6,'2026-10-24')`,
+          [t, sb.id, st.id, got, absent ? 'absent' : 'present', sb.staffUser]);
+        total += got ?? 0; max += 100; if (absent || got < 40) passed = false;
+        lines.push({ examSubjectId: sb.id, subject: (await one(`SELECT name FROM subject WHERE id = $1`, [sb.subject])).name, maxMarks: 100, passMarks: 40, obtained: got, grace: 0, attendance: absent ? 'absent' : 'present', passed: !absent && got >= 40, remark: null });
+      }
+      const pct = max ? Math.round((total / max) * 10000) / 100 : 0;
+      let grade = bands.find(b => pct >= b[1])[0];
+      if (!passed) grade = 'F';
+      results.push({ st, total, max, pct, grade, passed, lines });
+    }
+    results.sort((x, y) => y.pct - x.pct);
+    for (const [i, r] of results.entries()) {
+      const pos = i > 0 && results[i - 1].pct === r.pct ? results[i - 1].pos : i + 1;
+      r.pos = pos;
+      const att = await one(`SELECT count(*) FILTER (WHERE status IN ('present','late'))::int AS p, count(*) FILTER (WHERE status <> 'leave')::int AS d FROM attendance_record WHERE enrolment_id = $1`, [r.st.id]);
+      const res = (await one(`INSERT INTO result (tenant_id, exam_id, enrolment_id, total, max_total, percentage, grade, position, status, published_at, details, passed, published_by)
+                               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'published','2026-11-25 10:00+05',$9,$10,$11) RETURNING id`,
+        [t, term, r.st.id, r.total, r.max, r.pct, r.grade, pos, JSON.stringify({ subjects: r.lines, attendance: { present: att.p, days: att.d, percentage: att.d ? Math.round(att.p / att.d * 10000) / 100 : null } }), r.passed, principalU])).id;
+      if (unpaidNov.has(r.st.student_id)) {
+        const inv = await one(`SELECT i.id, (SELECT sum(amount - discount) FROM invoice_item WHERE invoice_id = i.id) AS amt FROM invoice i WHERE i.enrolment_id = $1 AND i.period_label = '2026-11'`, [r.st.id]);
+        await q(`INSERT INTO result_hold (tenant_id, result_id, reason_invoice_id, amount_due, held_at) VALUES ($1,$2,$3,$4,'2026-11-25 10:00+05')`, [t, res, inv.id, inv.amt]);
+      }
+    }
+  }
+  // December monthly test open for marks entry in Class 3-A (Faisal's section)
+  const dec = (await one(`INSERT INTO exam (tenant_id, session_id, name, exam_type, status, starts_on, ends_on) VALUES ($1,$2,'December Monthly Test','monthly','marks_entry',$3,$3) RETURNING id`,
+    [t, s2627, addD(today, -1)])).id;
+  for (const a of await q(`SELECT subject_id FROM teacher_assignment WHERE section_id = $1`, [class3a.id])) {
+    await q(`INSERT INTO exam_subject (tenant_id, exam_id, section_id, subject_id, max_marks, pass_marks, exam_date) VALUES ($1,$2,$3,$4,25,10,$5)`, [t, dec, class3a.id, a.subject_id, addD(today, -1)]);
+  }
+
+  // ============================ Phase 4 demo data ============================
+  // Student logins for Class 3-A (online lectures and progress reports)
+  const c3students = await q(`SELECT e.id AS enrolment_id, s.id, s.full_name, s.gr_no FROM enrolment e JOIN student s ON s.id = e.student_id
+                                WHERE e.section_id = $1 AND e.status = 'active' ORDER BY s.gr_no`, [class3a.id]);
+  for (const s of c3students) {
+    const email = s.id === hamza ? 'hamza@students.brightfuture.edu.pk' : `${s.gr_no.toLowerCase().replace('-', '')}@students.brightfuture.edu.pk`;
+    const u = await user(t, s.full_name, { email, roles: ['student'] });
+    await q(`UPDATE student SET user_id = $2 WHERE id = $1`, [s.id, u]);
+    s.user_id = u;
+  }
+  await q(`UPDATE tenant SET settings = settings || '{"messaging":{"monthlyBudget":15000},"lectures":{"recordingRetentionDays":90,"presentPercent":75}}'::jsonb WHERE id = $1`, [t]);
+  await q(`INSERT INTO push_device (tenant_id, user_id, token, platform, app_version, device_label) VALUES ($1,$2,'ExponentPushToken[demo-parent-phone]','android','1.0.0','Imran''s phone')`, [t, demoParentUser]);
+
+  // Online lectures hosted by the Class 3-A class teacher
+  const ctSubjects = (await q(`SELECT ta.subject_id, sb.name FROM teacher_assignment ta JOIN subject sb ON sb.id = ta.subject_id WHERE ta.section_id = $1 AND ta.staff_id = $2 ORDER BY sb.name`, [class3a.id, ct3a.id]));
+  const subjOf = i => ctSubjects[i % ctSubjects.length].subject_id;
+  const lecture = async (subjectIdx, title, startSql, minutes, status, extra = {}) => (await one(
+    `INSERT INTO online_lecture (tenant_id, section_id, subject_id, host_staff_id, title, starts_at, ends_at, provider, record, status, actual_start_at, actual_end_at, series_id, recurrence_rule, provider_room_id, created_by)
+     VALUES ($1,$2,$3,$4,$5, ${startSql}, ${startSql} + ($6 || ' minutes')::interval, 'dev', $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id, starts_at, ends_at`,
+    [t, class3a.id, subjOf(subjectIdx), ct3a.id, title, String(minutes), !!extra.record, status, extra.actualStart ?? null, extra.actualEnd ?? null, extra.series ?? null, extra.rrule ?? null, extra.room ?? null, ct3a.user_id]));
+  const done = await lecture(0, 'Reading comprehension — revision', `date_trunc('day', now() - interval '1 day') + interval '5 hours'`, 40, 'completed', { record: true, room: 'dev-past' });
+  await q(`UPDATE online_lecture SET actual_start_at = starts_at + interval '2 minutes', actual_end_at = ends_at WHERE id = $1`, [done.id]);
+  const lstart = new Date(done.starts_at).getTime() + 120_000, lend = new Date(done.ends_at).getTime(), dur = (lend - lstart) / 1000;
+  await q(`INSERT INTO lecture_participant (tenant_id, lecture_id, user_id, role, joined_at, seconds_present, attendance) VALUES ($1,$2,$3,'host',$4,$5,'present')`, [t, done.id, ct3a.user_id, new Date(lstart), Math.round(dur)]);
+  for (const [i, s] of c3students.entries()) {
+    const kind = i % 7 === 3 ? 'absent' : i % 7 === 5 ? 'partial' : 'present';
+    if (kind === 'absent') { await q(`INSERT INTO lecture_participant (tenant_id, lecture_id, user_id, role, seconds_present, attendance) VALUES ($1,$2,$3,'student',0,'absent')`, [t, done.id, s.user_id]); continue; }
+    const join = lstart + (kind === 'partial' ? 20 * 60_000 : (i % 3) * 60_000), leave = lend - (i % 2) * 30_000;
+    await q(`INSERT INTO lecture_event (tenant_id, lecture_id, user_id, event, at) VALUES ($1,$2,$3,'join',$4), ($1,$2,$3,'leave',$5)`, [t, done.id, s.user_id, new Date(join), new Date(leave)]);
+    await q(`INSERT INTO lecture_participant (tenant_id, lecture_id, user_id, role, joined_at, left_at, seconds_present, attendance) VALUES ($1,$2,$3,'student',$4,$5,$6,$7)`,
+      [t, done.id, s.user_id, new Date(join), new Date(leave), Math.round((leave - join) / 1000), kind]);
+  }
+  await q(`INSERT INTO lecture_recording (tenant_id, lecture_id, provider_recording_id, playback_url, duration_sec, available_from, expires_at) VALUES ($1,$2,$3,$4,$5, now() - interval '20 hours', now() + interval '89 days')`,
+    [t, done.id, `dev-${done.id}`, `http://localhost:5173/live/${done.id}/recording`, 38 * 60]);
+  await lecture(1, 'Typing practice and file saving', `date_trunc('minute', now()) + interval '5 minutes'`, 40, 'scheduled');
+  await lecture(2, 'Seerat — stories of kindness', `date_trunc('day', now() - interval '3 days') + interval '6 hours'`, 30, 'not_held');
+  const series = (await one(`SELECT gen_random_uuid() AS id`)).id;
+  for (let w = 0; w < 3; w++) {
+    await lecture(2, 'Weekly Islamiat recap', `date_trunc('day', now() + interval '${1 + w * 7} days') + interval '9 hours'`, 30, 'scheduled', { series, rrule: 'FREQ=WEEKLY;COUNT=3' });
+  }
+
+  // Progress reports: templates, a term period (class teachers) and a monthly teacher work period
+  const STUDENT_TPL = { scale: ['Excellent', 'Good', 'Satisfactory', 'Needs improvement'],
+    skills: [{ code: 'reading', label: 'Reading' }, { code: 'writing', label: 'Writing' }, { code: 'numeracy', label: 'Numeracy' }, { code: 'speaking', label: 'Speaking and listening' }, { code: 'homework', label: 'Homework completion' }],
+    behaviour: [{ code: 'discipline', label: 'Discipline' }, { code: 'punctuality', label: 'Punctuality' }, { code: 'teamwork', label: 'Works well with others' }], subjectRemarks: true };
+  const TEACHER_TPL = { fields: [{ code: 'syllabus', label: 'Syllabus coverage notes' }, { code: 'assessments', label: 'Assessments and results' }, { code: 'highlights', label: 'Highlights' }, { code: 'issues', label: 'Issues and support needed' }] };
+  await q(`INSERT INTO progress_template (tenant_id, code, report_type, name, config) VALUES ($1,'STUDENT_TERM','student','Student progress report (term)',$2), ($1,'TEACHER_MONTH','teacher_work','Teacher work progress (monthly)',$3)`,
+    [t, JSON.stringify(STUDENT_TPL), JSON.stringify(TEACHER_TPL)]);
+  const octP = (await one(`INSERT INTO progress_period (tenant_id, session_id, report_type, label, template_code, starts_on, ends_on, deadline, created_by) VALUES ($1,$2,'student','October 2026 (monthly)','STUDENT_TERM','2026-10-01','2026-10-31','2026-11-07',$3) RETURNING id`, [t, s2627, principalU])).id;
+  const termP = (await one(`INSERT INTO progress_period (tenant_id, session_id, report_type, label, template_code, starts_on, ends_on, deadline, created_by) VALUES ($1,$2,'student','2026-27 Term 1','STUDENT_TERM','2026-08-01',$3,$4,$5) RETURNING id`, [t, s2627, addD(today, 10), addD(today, 5), principalU])).id;
+  const novP = (await one(`INSERT INTO progress_period (tenant_id, session_id, report_type, label, template_code, starts_on, ends_on, deadline, created_by) VALUES ($1,$2,'teacher_work','November 2026','TEACHER_MONTH','2026-11-01','2026-11-30',$3,$4) RETURNING id`, [t, s2627, addD(today, 1), principalU])).id;
+  const RATE = ['Excellent', 'Good', 'Satisfactory', 'Needs improvement'];
+  const subjNames = (await q(`SELECT DISTINCT sb.id, sb.name FROM teacher_assignment ta JOIN subject sb ON sb.id = ta.subject_id WHERE ta.section_id = $1 ORDER BY sb.name`, [class3a.id]));
+  const studentContent = (s, seedN) => ({
+    skills: Object.fromEntries(STUDENT_TPL.skills.map((k, j) => [k.code, RATE[(seedN + j) % 3]])),
+    behaviour: Object.fromEntries(STUDENT_TPL.behaviour.map((k, j) => [k.code, RATE[(seedN + j + 1) % 3]])),
+    subjects: subjNames.map((sb, j) => ({ subjectId: sb.id, subject: sb.name, remark: ['Works carefully and asks good questions.', 'Needs more practice at home.', 'Very good progress this term.'][(seedN + j) % 3] })),
+    strengths: `${s.full_name.split(' ')[0]} is curious and participates well in class discussions.`, improve: 'Neat handwriting and completing homework on time.',
+    comment: 'A pleasant and hardworking student. Keep it up!' });
+  const att = async (enrolmentId, from, to) => {
+    const r = await one(`SELECT count(*) FILTER (WHERE status IN ('present','late'))::int AS present, count(*) FILTER (WHERE status = 'late')::int AS late, count(*) FILTER (WHERE status = 'absent')::int AS absent,
+                                count(*) FILTER (WHERE status = 'leave')::int AS leave, count(*) FILTER (WHERE status <> 'leave')::int AS days FROM attendance_record WHERE enrolment_id = $1 AND on_date BETWEEN $2 AND $3`, [enrolmentId, from, to]);
+    return { ...r, percentage: r.days ? Math.round((r.present / r.days) * 1000) / 10 : null };
+  };
+  const report = async (periodId, label, s, status, n) => {
+    const r = (await one(`INSERT INTO progress_report (tenant_id, report_type, enrolment_id, author_staff_id, period_label, template_code, period_id, status, submitted_at, approved_at, approved_by)
+                          VALUES ($1,'student',$2,$3,$4,'STUDENT_TERM',$5,$6,$7,$8,$9) RETURNING id`,
+      [t, s.enrolment_id, ct3a.id, label, periodId, status, status !== 'draft' ? new Date(Date.now() - 86400_000) : null, status === 'approved' ? new Date() : null, status === 'approved' ? principalU : null])).id;
+    const content = { ...studentContent(s, n), ...(status !== 'draft' ? { auto: { attendance: await att(s.enrolment_id, periodId === octP ? '2026-10-01' : '2026-08-01', addD(today, 0)) } } : {}) };
+    await q(`INSERT INTO progress_report_version (tenant_id, report_id, version, content, review_action, reviewed_by, reviewed_at, created_by) VALUES ($1,$2,1,$3,$4,$5,$6,$7)`,
+      [t, r, JSON.stringify(content), status === 'approved' ? 'approved' : null, status === 'approved' ? principalU : null, status === 'approved' ? new Date() : null, ct3a.user_id]);
+  };
+  for (const [i, s] of c3students.entries()) {
+    await report(octP, 'October 2026 (monthly)', s, 'approved', i + 1);
+    if (s.id === hamza) await report(termP, '2026-27 Term 1', s, 'approved', i);
+    else if (i < 5) await report(termP, '2026-27 Term 1', s, 'submitted', i);
+    else if (i < 8) await report(termP, '2026-27 Term 1', s, 'draft', i);
+  }
+  const wr = (await one(`INSERT INTO progress_report (tenant_id, report_type, staff_id, author_staff_id, period_label, template_code, period_id, status, submitted_at)
+                         VALUES ($1,'teacher_work',$2,$2,'November 2026','TEACHER_MONTH',$3,'submitted', now() - interval '3 hours') RETURNING id`, [t, ct3a.id, novP])).id;
+  await q(`INSERT INTO progress_report_version (tenant_id, report_id, version, content, created_by) VALUES ($1,$2,1,$3,$4)`, [t, wr, JSON.stringify({
+    fields: { syllabus: 'English units 4–6 and Computer chapter 3 completed; Islamiat on track.', assessments: 'Weekly spelling tests; First Term marks submitted on time.',
+      highlights: 'Class 3-A reading week; two online revision lectures.', issues: 'Projector in room 12 needs repair.' },
+    auto: { planner: { planners: 4, submitted: 4, items: 22, done: 18, partly: 3, coveragePercent: 88.6 }, classes: { scheduled: 96, taken: 92, substitutionsTaken: 3 },
+      assessments: { homework: 14, examPapers: 0 }, onlineLectures: { held: 1, scheduled: 2 } } }), ct3a.user_id]);
+
+  // ------------------------------------------------------- Green Valley School
+  const g = (await one(`INSERT INTO tenant (code, name, settings) VALUES ('gvschool', 'Green Valley School', $1) RETURNING id`, [settings('GV')])).id;
+  const gc = (await one(`INSERT INTO campus (tenant_id, name) VALUES ($1,'Main Campus') RETURNING id`, [g])).id;
+  const gs = (await one(`INSERT INTO academic_session (tenant_id, name, starts_on, ends_on, is_active) VALUES ($1,'2026-27','2026-04-01','2027-03-31',true) RETURNING id`, [g])).id;
+  await user(g, 'Farah Naz', { email: 'admin@greenvalley.edu.pk', mobile: '+923009990001', roles: ['school_admin'] });
+  const gcls = (await one(`INSERT INTO school_class (tenant_id, campus_id, name, sort_order) VALUES ($1,$2,'Class 1',1) RETURNING id`, [g, gc])).id;
+  const gsec = (await one(`INSERT INTO section (tenant_id, class_id, session_id, name) VALUES ($1,$2,$3,'A') RETURNING id`, [g, gcls, gs])).id;
+  for (const [i, name] of ['Areeb Khan', 'Laiba Ahmed', 'Saad Malik'].entries()) {
+    const st = (await one(`INSERT INTO student (tenant_id, gr_no, full_name, date_of_birth, gender) VALUES ($1,$2,$3,'2019-05-0${i + 1}',$4) RETURNING id`,
+      [g, `GV-${i + 1}`, name, i === 1 ? 'female' : 'male'])).id;
+    await q(`INSERT INTO enrolment (tenant_id, student_id, session_id, section_id, roll_no, valid_from) VALUES ($1,$2,$3,$4,$5,'2026-04-01')`, [g, st, gs, gsec, String(i + 1)]);
+  }
+
+  await client.query('COMMIT');
+  const counts = await one(`SELECT (SELECT count(*) FROM student) AS students, (SELECT count(*) FROM guardian) AS guardians, (SELECT count(*) FROM staff) AS staff, (SELECT count(*) FROM app_user) AS users`);
+  console.log(`Seeded: ${counts.students} students, ${counts.guardians} guardians, ${counts.staff} staff, ${counts.users} user accounts.`);
+  console.log(`Demo password for every account: ${DEMO_PASSWORD}`);
+} catch (e) {
+  await client.query('ROLLBACK');
+  throw e;
+} finally {
+  await client.end();
+}

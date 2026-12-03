@@ -1,0 +1,32 @@
+# Principal guide
+
+Sign in with email, password and the verification code.
+
+## Every morning
+- **Dashboard** → attendance %, sections not marked, absent teachers. Open **Substitutions** to cover periods.
+- **Leave** → staff leave applications to approve.
+- **Appointments** → parent booking requests: approve, reject or propose another time. Set your weekly availability first.
+
+## Academic quality
+- **Planners** → submitted vs missing for the week, coverage % per teacher; return with a comment when needed.
+- **Daily diary** completeness (teachers are reminded at 15:00).
+- **Online lectures** → scheduled, live and held lectures; **Join** as a visible observer; **Report** tab: held vs not held, attendance by teacher and section.
+
+## Exams and results
+1. **Exams & results** → the exam → **Review**: completeness, anomalies, preview with positions.
+2. **Publish results**: families are notified; students with fees overdue past the grace days see the fee notice instead of the result.
+3. **Return** a subject's marks to the teacher if something is wrong; after resubmission use **Publish correction** with a reason (new version, families told).
+4. **Held results** → release one manually with a reason (hardship) — the fee stays due.
+
+## Progress reports
+- **To review**: approve (in bulk) or return with a comment. Students and guardians see a report only after approval.
+- **Completion**: per section / per teacher, with deadline reminders sent automatically.
+- **Correct** an approved report with a reason (new version, family re-notified).
+- **Periods & templates**: open a term or monthly period; edit the rating scale, skills and behaviour items.
+
+## Finance (view and approve)
+- Approve concessions, waivers, refunds and reversals (you cannot approve your own request).
+- Reports and defaulters under **Fees & payments → Reports**.
+
+## Security
+- **Security events** for the school; the Admin handles retention and exports.

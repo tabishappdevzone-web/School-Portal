@@ -1,0 +1,28 @@
+{
+  "name": "school-portal",
+  "private": true,
+  "version": "1.0.0",
+  "description": "School Portal \u2014 multi-tenant school management (SRS v2.4), release 1.0 (roadmap phases 1-5).",
+  "workspaces": [
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "db:start": "npm run db:start -w api",
+    "db:migrate": "npm run db:migrate -w api",
+    "db:seed": "npm run db:seed -w api",
+    "db:reset": "npm run db:reset -w api",
+    "dev:api": "npm run dev -w api",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build -w api && npm run build -w web",
+    "test": "npm run test -w api",
+    "backup": "node api/scripts/backup.mjs",
+    "restore:test": "node api/scripts/restore.mjs --test",
+    "loadtest": "node api/scripts/loadtest.mjs",
+    "rotate-keys": "node api/scripts/rotate-keys.mjs"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "@embedded-postgres/windows-x64@17.2.0-beta.15": true
+  }
+}

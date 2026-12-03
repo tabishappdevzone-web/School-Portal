@@ -1,0 +1,31 @@
+# Parent and student guide (app and web)
+
+## Getting started
+- Install the **School Portal** app (Android / iPhone) or open the school's portal address.
+- Sign in with the school code, your mobile number or email and password (or ask the school for an invitation).
+- Allow notifications. Choose **English / اردو** in Settings.
+
+## What you can do
+| I want to… | Where |
+|---|---|
+| See today's attendance and this month's % | **Home** (each child) |
+| Read today's classwork and homework | **Diary** (works offline for the last 7 days) |
+| See the fee due and pay online | **Fees** → select vouchers → **Pay online** (one payment for all children; a receipt per child) |
+| Pay at the bank instead | Use the **1Bill / bank reference** on the voucher or download the challan |
+| I paid but it shows unpaid | **Fees** → **Already paid?** → attach the slip; accounts replies within one working day |
+| See results and report cards | **More → Results** (if a fee is overdue you see the fee notice; the result opens within a minute of payment) |
+| See progress reports and the trend | **More → Progress reports** |
+| See online lecture times and attendance | **More → Online lectures** (students join from their own account) |
+| Apply for leave for my child | **Leave** (web) |
+| Book a meeting with the Principal | **Appointments** (web) |
+| Message my child's teacher | **Messages** |
+| Stop or start WhatsApp messages | Reply **STOP / بند** or **START / شروع** to the school's WhatsApp number, or **My account** |
+| Mute homework/diary/lecture notifications | **Settings → Notifications** (attendance, fee, result and safety messages cannot be muted) |
+
+## Students
+Sign in with your own account to see your timetable, diary, results and progress reports, and to join
+online lectures with one tap (choose **Join audio only** on weak mobile data).
+
+## Safety
+The school never asks for your password or verification code. Sign out on shared phones
+(**Settings → Sign out**).

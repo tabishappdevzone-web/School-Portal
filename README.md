@@ -1,0 +1,308 @@
+# School Portal 1.0 — SRS roadmap phases 1 to 5
+
+Multi-tenant school management portal built from **SRS v2.4** (`docs/`).
+This release delivers all five delivery phases of the SRS roadmap (section 15):
+
+- **Phase 1 — Foundation:** tenant/campus setup, authentication, roles, users,
+  academic sessions, classes, staff/student records, imports and admissions.
+- **Phase 2 — Academic Operations:** timetable with substitutions, student and
+  staff attendance, the 10:00 absence message, leave, daily diary, homework,
+  teacher planners, notices, urgent popups, calendar, meetings, Principal
+  appointment booking, messages and complaints.
+- **Phase 3 — Finance & Results:** fee structure, concessions, monthly vouchers
+  with bank challan, online payment (Stripe / local gateway / built-in test
+  gateway), receipts, offline payments, refunds and reversals, reconciliation,
+  fee reports, exams, marks entry, review and publication, report cards, and the
+  result hold for overdue fees with the "fee already paid?" ticket.
+- **Phase 4 — Mobile & Integrations:** Android/iOS app (React Native / Expo) for
+  parents, students and teachers with push and offline attendance; WhatsApp
+  (Cloud API), SMS, email and push providers behind adapters with templates,
+  opt-out keywords, SMS fallback, delivery webhooks, cost report and alerts;
+  online lectures through a video adapter (BigBlueButton / Jitsi as a Service);
+  progress reports; payment-provider hardening.
+- **Phase 5 — Stabilisation & Launch:** security hardening (security headers,
+  malware scanning, security event log, shared rate limits, production start-up
+  checks, key rotation), health/readiness/Prometheus metrics and alerts, platform
+  operations screen, SRS 8.5 retention with legal holds, student data export,
+  encrypted backups with verified restore tests, fee-arrears import for data
+  migration, Docker images and CI, load tests, accessibility audit and fixes,
+  runbook, go-live and UAT checklists, and training guides.
+
+| Part | Technology |
+|---|---|
+| API | Node.js 22+ · NestJS 11 · PostgreSQL 16+ (row-level security) |
+| Web | React 19 · Vite · prototype design system (`docs/Final School_Portal_Prototype.html`) |
+| Mobile | Expo SDK 58 · React Native 0.88 (`mobile/`) — one codebase for Android and iOS |
+| Database | `api/db/migrations/001_baseline_schema.sql` is the SRS `schema.sql`, unchanged |
+
+## Run it locally (Windows / macOS / Linux)
+
+Requires Node.js 22 or later. No PostgreSQL install is needed for development: an
+embedded PostgreSQL runs from `node_modules`.
+
+```powershell
+npm install
+copy api\.env.example api\.env
+```
+
+Then, in three terminals:
+
+```powershell
+npm run db:start        # 1. local PostgreSQL on port 54329 (keep running)
+```
+```powershell
+npm run db:reset        # 2. once: create schema + demo data
+npm run dev:api         #    API on http://localhost:3000/api/v1
+```
+```powershell
+npm run dev:web         # 3. web portal on http://localhost:5173
+```
+
+### Demo accounts (password `Portal@2026`)
+
+| Role | School code | Sign-in |
+|---|---|---|
+| School Admin | `bfschool` | admin@brightfuture.edu.pk |
+| Principal | `bfschool` | principal@brightfuture.edu.pk |
+| Admissions officer | `bfschool` | admissions@brightfuture.edu.pk |
+| Accountant | `bfschool` | accounts@brightfuture.edu.pk |
+| Teacher | `bfschool` | usman@brightfuture.edu.pk |
+| Class teacher of Class 3-A (attendance, diary, leave demo) | `bfschool` | faisal@brightfuture.edu.pk |
+| Teacher **and** parent | `bfschool` | sana@brightfuture.edu.pk |
+| Parent (2 children; Hamza's result is on hold for an unpaid voucher) | `bfschool` | parent@example.pk |
+| Student (Class 3-A; joins online lectures) | `bfschool` | hamza@students.brightfuture.edu.pk |
+| Admin of a second school | `gvschool` | admin@greenvalley.edu.pk |
+| Super Admin | `platform` | superadmin@schoolportal.pk |
+
+Admins, principals, accountants and the Super Admin must pass a second factor
+(FR-AUTH-05). No SMS provider is connected yet, so with `DEV_EXPOSE_CODES=true`
+the code is shown on screen and in **Dev outbox**. Parents can also sign in with
+their mobile number and an SMS code.
+
+Public pages: admission form `http://localhost:5173/admissions/bfschool`,
+tracking `http://localhost:5173/admissions/bfschool/track`.
+
+### Tests
+
+End-to-end acceptance tests run against the live API and a freshly seeded database:
+
+```powershell
+npm run test:fresh -w api
+```
+
+They cover tenant isolation (API and database level), parent/teacher record scope,
+restricted fields and their audit trail, MFA, lockout, refresh-token rotation,
+session revocation, custom-role privilege escalation, invitations, the complete
+admission flow with idempotency, validation per Appendix E.1, imports, sessions
+and promotion. Phase 2 tests cover timetable scope, PDF and clash detection;
+attendance (unmarked start, absence message sent once, same-day edit, past-day
+lock and correction approval, PDF/Excel register); leave overlap and decisions;
+substitution suggestion, approval and cancellation; diary and Seen; planner
+workflow; notice scope; urgent popup acknowledgement; appointment double-booking;
+meeting responses; and messaging permissions. Phase 3 tests cover voucher
+generation (preview, no duplicates), guardian scope, concession approval, the
+result hold (fee notice only, no marks, report card refused), payment queries
+lifting the hold, checkout (return-URL check, idempotency, pending lock),
+multi-child payment with one receipt per child, forged / replayed / wrong-amount
+webhooks, offline payments, refunds and reversals with approval rights, reports,
+reconciliation, encrypted gateway secrets, marks entry rules, publication,
+corrections as new versions, and manual hold release. Phase 4 tests cover
+provider configuration (secrets never returned), the Meta webhook subscription
+check and signed template-status callback, template and routing guard rails,
+push to registered devices with invalid-token cleanup, muting only Mutable
+categories, WhatsApp STOP/START keywords, SMS when not opted in, forward-only
+delivery status, SMS after a WhatsApp failure, cost report and budget, lecture
+scheduling scope, timetable-clash warning, host double-booking, single-use
+join links, the 10-minute window, observer role, attendance from join/leave
+and teacher adjustment, recordings, lecture reports, progress-report bulk entry,
+submit/return/approve, visibility only after approval, corrections as versions,
+trend and PDF, teacher work reports, and offline attendance sync conflicts.
+Phase 5 tests cover security headers and the error contract, an injection probe,
+malware scanning (EICAR), security events for lockouts / unknown accounts /
+refused requests, health/readiness/metrics and the platform operations view,
+retention preview / legal holds / runs, student data export, the production
+start-up checks, key-versioned encryption, and the fee-arrears import —
+**69 tests in total**.
+
+The demo data is generated relative to today's date: one teacher (Kamran Akhtar)
+is absent today so substitutions can be shown, and today's attendance is left
+unmarked. Fee demo data: November and December 2026 vouchers (most of November
+paid online or at the bank, a few overdue), a published "First Term 2026" with
+results held for the students with overdue fees, and a "December Monthly Test"
+open for marks entry in Class 3-A.
+
+### Mobile app (Android / iOS)
+
+```powershell
+cd mobile
+npm install
+npx expo start
+```
+
+Press **w** for the web preview, or scan the QR code with a development build on
+a phone. The app talks to `EXPO_PUBLIC_API_URL` (default `http://localhost:3000/api/v1`,
+`http://10.0.2.2:3000/api/v1` on the Android emulator) — on a real phone set it to
+your computer's LAN address, e.g. `EXPO_PUBLIC_API_URL=http://192.168.1.20:3000/api/v1`,
+and `EXPO_PUBLIC_WEB_URL` likewise. Parents, students and teachers sign in;
+Admin, Principal and Accountant are sent to the web portal (OD-10). Push needs a
+development or store build and an EAS project (`npx eas-cli@latest init` adds
+`extra.eas.projectId`); builds and store submission go through `eas build` /
+`eas submit`.
+
+**Paying in the demo:** sign in as the parent, open **Fees**, select vouchers and
+choose **Pay online**. With no live provider configured the portal uses its
+built-in **test gateway** (clearly labelled, no real money); press Pay and you
+return to the payment status page with the receipts, and any held result opens.
+
+## What Phase 1 contains (Foundation)
+
+| SRS area | Implemented |
+|---|---|
+| 3.1 Identity | One identity per person per tenant, multiple roles, role switching without re-login, invitation → active → suspended / deactivated lifecycle with immediate session revocation |
+| 4 Access control | Server-side permission + scope checks on every endpoint; PostgreSQL RLS per tenant (API connects as a non-superuser); teacher = assigned sections, parent = linked children, student = own record; restricted fields (medical notes, B-form, CNIC) behind a separate permission, encrypted (AES-256-GCM) and access-audited; custom roles capped at the creator's permissions |
+| 5.1 Authentication | Password sign-in, OTP sign-in, MFA (SMS code or authenticator app) for privileged roles, lockout after 5 failures for 15 min, password reset by OTP or single-use link, 15-min access token + rotating 30-day refresh token, device list and remote sign-out, 30-min web idle timeout, auth events in the audit log |
+| 5.2 Setup | School profile/branding/numbering/calendar, campuses, academic sessions (one active, no overlaps), classes with age ranges, sections with class teachers, subjects, effective-dated teacher assignments, holidays, CSV import with preview, promotion to next session with preview and exceptions |
+| 5.3 Admissions | Public form with mobile OTP, document upload, application number + SMS acknowledgement, idempotent submission, duplicate detection, secure tracking (number + mobile), statuses and full history, test scheduling, approve/reject/waitlist by Principal/Admin only, approval creates student + enrolment + guardian + parent login, messaging consent with text version, inquiries |
+| 5.4 Students | Profiles, guardians (multiple, priority, revoke access), emergency contacts, documents, enrolment history, transfer, withdraw, re-enrol |
+| 5.5 Staff | Staff records, employee numbers, optional login with invitation, assignment history, leaving ends assignments and login |
+| 5.17 / 5.18 | Super Admin creates/suspends schools; role dashboards |
+| 12.2 | Append-only audit log with before/after values (restricted values redacted) |
+| Appendix D | `/api/v1`, problem+json errors with request ID, cursor pagination, Idempotency-Key, X-Request-Id |
+
+## What Phase 2 contains (Academic Operations)
+
+| SRS area | Implemented |
+|---|---|
+| 5.6 Timetable | Bell schedule per campus, draft → published versions with effective date and history, teacher/section/room clash check with the reason per cell, teacher, section and child day/week views with substitutions marked, PDF for a teacher, section or whole campus |
+| 5.7 Attendance | Section sheet starting Unmarked with "Mark all present", Submit only when every row is marked, approved leave pre-filled and locked, holidays blocked, same-day edits, later changes by correction request + approval (old value kept as a version), unmarked-section list, student/section/class reports with low-attendance flag, monthly register PDF and Excel (CSV) |
+| 6.10 Absence message | WhatsApp (SMS if the guardian has not opted in) at 10:00 school time, or on submission after 10:00; once per student per day; approved leave excluded; English and Urdu text from the SRS |
+| 5.5 Staff attendance | Office marks staff, teacher self check-in/out with campus geofence (outside is flagged, not blocked), staff reports PDF/Excel, "periods need cover" prompt |
+| 5.7 Leave | Guardian applies for a child, staff for themselves, overlap refused, class teacher (students) or Principal/Admin (staff) sets Approved / Not Approved with remark, guardian notified, approved days become Leave, full history |
+| 5.21 Substitutions | Affected periods from staff absence and approved leave, ranked free candidates (same subject → same section → fewest substitutions this month → fewest periods today, max 7 periods incl. 2 substitutions), approve / merge / free period / approve all, substitute notified and sees it in their timetable, automatic cancellation when the teacher is present, monthly report |
+| 5.19 / 5.8 Diary and homework | One entry for several sections, homework entries are the homework records, scheduled publishing, attachments, parent/student daily view with absent banner and Seen, Seen count for teachers, 15:00 completeness check, online homework submission with versions, teacher review with grade and feedback |
+| 5.20 Planners | Daily/weekly/monthly planners with SRS deadlines, copy from a previous planner, submit / review / return with comment, edits after submission saved as versions, coverage per item and %, publish an item to the diary, reviewer view of submitted vs missing, PDF |
+| 5.12 / 5.25 Notices and popups | Notices to roles, classes, sections or users (teachers only to their own sections) with audience preview, scheduling and read tracking; urgent/important popups shown until acknowledged, urgent first, with read report, CSV export and reminders; holiday notice to everyone |
+| 5.24 Meetings and appointments | Meeting invitations to guardians of students, a section or a class, responses, change/cancel with "time changed" banner, staff and shared notes, add-to-calendar; Principal weekly availability generating 15-minute slots (holidays skipped), 1-working-day lead time, slot held while pending (no double booking), approve / reject / propose new time, 2-hour cancellation cut-off, attended / no-show |
+| 5.13 Communication | Guardian ↔ teacher and guardian ↔ office conversations limited to permitted people, attachments, unread counts, logged safeguarding view; complaint tickets with 2-working-day response deadline, assignment, resolution and history |
+| 6.6–6.8 Notifications | Notification queue per SRS event, in-app history and bell, WhatsApp/SMS dispatcher with consent, fallback, quiet hours 21:00–07:00 and de-duplication; scheduler for the 10:00, 15:00 and 24 h / 1 h reminder jobs (each daily job runs once per school) |
+| 5.18 Dashboards | Today's attendance %, sections not marked, teachers absent and periods needing cover, pending leave/corrections/appointments/complaints; teacher's periods, pending attendance and homework to review; each child's attendance, homework due and latest diary for parents |
+
+## What Phase 3 contains (Finance & Results)
+
+| SRS area | Implemented |
+|---|---|
+| 5.10 Fee setup | Fee heads (with "counts for result hold"), fee structure per class and session (monthly / quarterly / annual / once), late-fine rules, reminder switch, bank details printed on the challan |
+| 5.10 Concessions | Percent or fixed, per fee head or all, validity dates; approved automatically only for users with approval rights, otherwise by the Principal/Admin (never by the requester) |
+| 5.10 Vouchers | Generation per month with preview, never duplicated (safe to re-run), concessions applied, voucher numbers `V-YYYY-MM-0001`, 1Bill-style bank reference, 3-copy bank challan PDF, guardians notified; late fine added as its own line after the grace period; reminders 7 and 1 days before, on the due date, then every 3 days (max 6) |
+| 5.10 Online payment | One checkout for several vouchers and children, return URL must be on the portal, Idempotency-Key, a second checkout is refused while one is pending; adapters for **Stripe Checkout** (signed webhooks, 5-minute replay window), a **local gateway** (JazzCash / Easypaisa / bank, signed redirect + webhook; field names confirmed at onboarding, OD-01) and a **built-in test gateway**; "Paid" only after a verified provider event; duplicate events ignored; amount mismatches flagged, not settled |
+| 5.10 Receipts and offline | One receipt per child per payment (`R-YYYY-00001`, PDF, SMS/WhatsApp, exempt from quiet hours); offline payments (cash / bank challan) settle the oldest voucher first and cannot exceed the balance |
+| 5.10 Refunds, reversals, adjustments | Refunds (partial, Stripe API or recorded), reversals void receipts and reopen vouchers, waivers / fine waivers / corrections, voucher cancellation — all need `fees.approve` and are audited; ledger tables cannot be deleted from |
+| 5.10 Reconciliation and reports | Pending > 30 min, failed, unallocated money, webhook problems, possible duplicates, totals per channel; daily collections, by fee head, by class, defaulters — on screen, PDF and Excel (CSV) |
+| 5.9 Exams | Exams with type, dates and weightage, subjects per class/section with max/pass marks and paper dates, date sheet, admit cards PDF, grading bands (failing any subject gives the lowest failing grade) |
+| 5.9 Marks | Teachers see only their own section-subjects; draft or submit; marks cannot exceed the maximum; every student needs marks, Absent or Exempt before submitting; submitted marks are read-only until the reviewer returns them (teacher notified) |
+| 5.9 Results | Review with completeness, anomalies and preview; publish only when everything is submitted; totals, percentage, grade, competition-ranked position per section, attendance on the report card; corrections republished as a new version with a reason; analytics by section and subject; report card PDFs per student or section |
+| 5.11 Result hold | Results held at publication for students with dues overdue past the grace days (configurable, minimum amount); the family sees only the fee notice (amount, vouchers, pay link, challan, accounts contact) — no marks, no report card; released automatically on payment or a confirmed payment query; Principal can release with a reason (sticks); hold list with outstanding totals |
+| 5.11 Payment queries | "Fee already paid?" ticket with slip upload (`PD-00001`), reference required for online methods, one open ticket per voucher, reply due next working day 17:00, overdue tickets escalate to the Principal; "payment found" records the payment and lifts the hold |
+| Dashboards | Parent: dues per child and latest result; accountant: collected today / month, defaulters, unmatched payments, open tickets, vouchers due, held results; admin/principal: collected vs due and results on hold |
+
+## What Phase 4 contains (Mobile & Integrations)
+
+| SRS area | Implemented |
+|---|---|
+| OD-10 / 7.1 Mobile app | Expo (React Native) app for Guardian, Student and Teacher with bottom navigation, EN/Urdu with RTL; parent: children, diary (last 7 days cached offline), fees with online payment, results with hold notice, lectures and lecture attendance, progress reports; student: timetable (cached), diary, one-tap lecture join (audio-only option); teacher: today's periods, attendance with **offline marking and sync** (conflicts flagged, never overwritten — FR-ATT-12), timetable, start/end lectures; notifications, notification preferences, role switching; tokens in the Keychain/Keystore |
+| 7.2 Push | Expo push service (FCM/APNs) or Firebase HTTP v1; device tokens registered per sign-in, disabled on sign-out/revocation or when the provider reports them invalid; urgent channel on Android |
+| 7.5 WhatsApp | WhatsApp Cloud API (direct or via a BSP) behind the messaging adapter; English + Urdu template catalogue from 7.5.2 with approval status; consent-based sending; STOP/بند and START/شروع keywords with confirmation; attempts with provider ID, status, error, pricing category and cost; template paused/rejected → SMS and Admin alert; Meta webhook verification and signature check |
+| 6.6–6.8 Routing | Channels per event from the 6.7 catalogue (editable per school, critical events keep WhatsApp/SMS); WhatsApp → SMS when not opted in or on failure, and for critical events if not delivered within 15 minutes — never both; free push for Mutable events, which guardians can mute; quiet hours; monthly budget (80% alert, only critical messages when used up); failure-rate alert over 5%/hour; monthly cost report per channel and event |
+| 7.2 SMS / email | Twilio or any HTTP SMS gateway with an API key; SMTP or Postmark email; delivery/bounce webhooks; test send from the Admin screen |
+| 5.22 Online lectures | Video adapter: BigBlueButton (create/join with checksum, recordings, analytics callback, end callback), Jitsi as a Service (signed JWT links) or the built-in practice room; scheduling for own section/subject with weekly repeats, timetable/holiday clash warnings, host double-booking refused; join 10 minutes early with single-use links, enrolled students only, Admin/Principal as visible observers; low-bandwidth options; attendance from join/leave (present / partly / absent, teacher can adjust with a reason, separate from daily attendance); private recordings for the section with 90-day retention; scheduled vs held report; reminders 10 minutes before; not-held marking and auto-end |
+| 5.23 Progress reports | Admin-configured templates (rating scale, skills, behaviour, subject remarks; teacher work fields); periods with deadlines; class-teacher bulk entry for a section with auto-filled attendance; teacher work reports auto-filled from planners, timetable, substitutions, homework, exams and lectures; submit / return with comment / approve (bulk); nothing visible before approval; approved reports locked, corrections as new versions with reason and re-notification; history with trend and PDF; completion tracker and deadline reminders |
+| Payment hardening | Pending online payments re-checked with the provider (missed webhooks recovered), expired after 24 hours unconfirmed |
+| Fixes | Development database created as UTF-8 (Urdu text); migrations refuse non-UTF-8 databases |
+
+## What Phase 5 contains (Stabilisation & Launch)
+
+| SRS area | Implemented |
+|---|---|
+| NFR-SEC (security) | API security headers (CSP, nosniff, frame-deny, no-store, CORP, Permissions-Policy, HSTS in production) and the nginx equivalents; uploads malware-scanned with ClamAV (dev: EICAR detector) before storage; security event log (failed/locked sign-ins, MFA failures, refused requests, rate limits, rejected webhooks, malware, exports, ops alerts) with a school screen; rate limits shared through PostgreSQL across instances; the API refuses to start in production with sample secrets, dev codes, open limits, http URLs, the scanner off or a superuser DB role; key-versioned field encryption with `scripts/rotate-keys.mjs`; dependencies upgraded (zod 4, nodemailer 10) — 0 production vulnerabilities |
+| NFR-OBS / 12.3 (monitoring) | `/health`, `/health/ready` (database, migrations, storage, scheduler heartbeat, ClamAV), `/metrics` in Prometheus format (HTTP counts and latency, queue backlog, failed messages, pending payments, webhook errors, failed sign-ins, DB pool, storage, scheduler and backup age); JSON logs with request ids; worker alerts for message backlog, webhook failures, failed-message spikes, abnormal sign-ins and missing/failed backups; **Platform → Operations** screen |
+| NFR-SCL / NFR-ARCH | `APP_ROLE=api` (stateless HTTP, scale out) and `APP_ROLE=worker` (scheduler, dispatch, retention) from the same image |
+| 8.5 / NFR-PRV-03 (retention, privacy) | Every retention category with its period and action; monthly job (02:00–06:00), preview, legal holds by category or student, run history; attendance detail → permanent yearly totals; finance and audit partitions reported for the DBA procedure; audited student data export (JSON) |
+| NFR-AVL / NFR-DR (backup) | `scripts/backup.mjs`: consistent snapshot of every table + private files, AES-256-GCM encrypted, manifest with row counts and checksums, 30-day retention; `scripts/restore.mjs --test` restores into a scratch database and verifies every table and file (RTO/RPO evidence, recorded on the operations screen) |
+| 10.1 (performance) | Indexes for the capacity-model hot paths; `scripts/loadtest.mjs` (LT-01/03/04/05) and `loadtest/k6/capacity.js` for staging — baseline in `docs/operations/load-test-report.md` |
+| NFR-ACC-01 | axe-core audit of 38 pages across roles and Urdu RTL; fixes for accessible names, contrast, keyboard-scrollable tables and in-text links — 0 automated violations (`docs/operations/accessibility-report.md`) |
+| Migration | Import → **Fee arrears** (opening balances from the previous system) next to student and staff imports; `docs/operations/data-migration-plan.md` |
+| Deployment | `deploy/` Dockerfiles (API, web/nginx), `docker-compose.prod.yml` (PostgreSQL, API ×2, worker, web, ClamAV, backup), `.env.production.example`, GitHub Actions CI (audit, typecheck, build, acceptance suite, backup + restore test, mobile checks) |
+| 15.1 governance | `docs/operations/`: runbook (deploy, rollback, monitoring, backups, key rotation, incidents, breach response), go-live checklist, UAT checklist mapping AC-01…AC-38, security review (OWASP Top 10), data classification, sub-processors, release notes; `docs/guides/` for Admin, Principal, Teacher, Accountant and Parent/Student |
+
+### Operations commands
+
+```powershell
+npm run backup              # encrypted backup to api/backups
+npm run restore:test        # restore the newest backup into a scratch DB and verify it
+npm run loadtest            # local load-test baseline (writes data — never against production)
+npm run rotate-keys -- --dry-run
+```
+
+### Still to do before a school goes live
+
+- Third-party penetration test; staging load test at 1,000 / 10,000 virtual users; KMS for keys.
+- School-specific provider accounts (WhatsApp, SMS, email, payment, video) and mobile store publishing.
+- Go-live checklist and UAT sign-off with the school (`docs/operations/`).
+
+### Deliberately left for later releases
+
+- **Live provider accounts**: WhatsApp (Meta verification, approved templates), SMS
+  sender ID, email domain, FCM/APNs credentials and the video host are configured
+  per school in **Messaging & integrations**; until then the development providers
+  keep messages in the outbox and lectures use the practice room (no real video).
+- **Store publishing** of the mobile app (Apple/Google accounts, EAS project).
+- **Live payment credentials**: Stripe and the local gateway are implemented but
+  need the school's merchant keys (Fee setup → Online payment provider); the
+  local gateway's exact field names are confirmed at onboarding (OD-01).
+- **PDFs** (admission acknowledgement, ID cards, certificates): the acknowledgement
+  is printable from the browser for now.
+- **Leaving-certificate fee clearance** (FR-STU-09) can now use the fee balance;
+  the certificate itself is not built yet.
+- **Mobile number change with OTP** (FR-AUTH-06) and guardian correction requests (FR-STU-06).
+- **Urdu**: RTL layout, navigation, sign-in and common labels are translated;
+  page body text is still English and needs a full translation pass.
+- **Release 2 / optional** (SRS 15): library, transport/GPS, quizzes, photo gallery,
+  advanced PTM, payroll/inventory.
+
+## Production notes
+
+- Set `NODE_ENV=production`, `DEV_EXPOSE_CODES=false`, `RATE_LIMIT_SCALE=1` (this
+  also restores the 3-per-15-minutes OTP limit per mobile), and
+  fresh `JWT_SECRET`, `ENCRYPTION_KEY` (32 bytes, base64) and `HASH_KEY`.
+- Point `DATABASE_URL` at PostgreSQL 16+ as the `portal_api` role and
+  `DATABASE_ADMIN_URL` at an owner role for migrations (`npm run db:migrate`).
+  Never run the API as a superuser: superusers bypass row-level security.
+- `RATE_LIMIT_STORE=db` shares rate limits between API instances (required in production).
+- Use `deploy/docker-compose.prod.yml` or the same images on a container platform; see
+  `docs/operations/runbook.md` and `docs/operations/go-live-checklist.md`.
+- Messaging webhooks: `https://<portal>/api/v1/webhooks/messaging/<provider>?t=<school id>`
+  (shown on the Providers screen). Set `CORS_EXTRA_ORIGINS` only for extra browser origins;
+  native apps need none.
+- Payment webhooks: give the provider `https://<portal>/api/v1/webhooks/payments/stripe`
+  (or `/local_gateway`). Switch the provider away from the test gateway before go-live.
+- Terminate TLS with HSTS at the proxy; serve `web/dist` (`npm run build`) and
+  proxy `/api` to the API.
+
+## Layout
+
+```
+api/
+  db/migrations/   001 = SRS schema.sql, 002–004 = Phase 1 additions, 005 = Phase 2, 006 = Phase 3, 007 = Phase 4, 008 = Phase 5
+  scripts/         dev-db (embedded Postgres), migrate, seed, backup, restore, rotate-keys, loadtest
+  src/             auth, setup, users, staff, students, admissions, files, imports, audit, platform, dashboard,
+                   timetable (+ substitutions), attendance (+ leave), diary (+ planners), communication, notifications (+ scheduler),
+                   fees (+ payment gateways), results (+ result hold), messaging (providers),
+                   integrations, lectures (+ video adapter), progress, ops (health/metrics/alerts), retention
+  test/            end-to-end acceptance tests
+web/src/           pages, shell, API client, i18n (EN/UR)
+mobile/            Expo app: App.tsx, src/core.ts (API, offline cache, outbox), src/screens.tsx, src/push.ts
+docs/              SRS v2.4, OpenAPI contract, prototype, operations/ (runbook, checklists, reports), guides/ (per role)
+deploy/            Dockerfiles, nginx, docker-compose.prod.yml, .env.production.example
+loadtest/k6/       staging load test
+.github/workflows/ CI
+```

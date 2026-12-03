@@ -1,0 +1,23 @@
+# Accountant guide
+
+Sign in with email, password and the verification code.
+
+## Set up (start of session)
+- **Fees & payments → Fee setup**: fee heads, fee structure per class (monthly/quarterly/annual/once), late-fine rule, reminders, bank details for the challan, result-hold policy.
+- **Import → Fee arrears**: outstanding amounts from the old system (one total per GR number) become "Arrears" vouchers.
+- **Concessions**: sibling/staff/merit discounts; if you cannot approve, the Principal or Admin approves.
+
+## Every month
+1. **Vouchers → Generate vouchers** → choose the month and dates → **Preview** → **Issue**. Re-running never duplicates; guardians are notified.
+2. Reminders go automatically 7 and 1 days before the due date, on the day, then every 3 days. Late fines are added after the grace period.
+
+## Payments
+- Online payments arrive by themselves (verified with the provider; a receipt per child is sent).
+- **Record payment** on a voucher for cash or bank challans (oldest voucher first; cannot exceed the balance).
+- **Payments** tab: refunds and reversals need approval rights; receipts are voided on reversal.
+- **Payment queries** ("Fee already paid?" tickets): open the evidence, then **Payment found** (records it and releases any held result) or **Not found** with a reply — within one working day.
+
+## Checking and reporting
+- **Reconciliation**: payments pending over 30 minutes, failed, unallocated money, webhook problems, possible duplicates, totals per channel. Pending payments are also re-checked with the provider automatically.
+- **Reports**: daily collections, by fee head, by class, defaulters — on screen, PDF or Excel (CSV).
+- **Dashboard**: collected today/this month, defaulters, unmatched payments, open tickets, vouchers due, held results.

@@ -1,0 +1,38 @@
+# School Admin guide
+
+Sign in at the portal address with your email, password and the 6-digit code (SMS or authenticator app).
+Turn on an authenticator app under **My account → Two-step verification**.
+
+## First-time setup (once per session)
+1. **School setup** → profile, branding, numbering, working days, campuses.
+2. **Academic sessions** → create 2026-27, mark it active (only one active).
+3. **Classes and sections** → class teachers; **Subjects**; **Teacher assignments** (who teaches what, where).
+4. **Holidays** → attendance is blocked on these dates automatically.
+5. **Timetable editor** → bell schedule per campus, place periods, publish (clashes are refused with the reason).
+6. **Import** → Staff, then Students (with guardians), then **Fee arrears** from the old system. Always **Preview** first; nothing is saved until there are no errors.
+
+## Users and roles
+- **Users** → invite staff (they set their password from the link), suspend or deactivate (sessions end at once).
+- **Roles** → custom roles can never have more rights than you.
+- A person with two roles (e.g. teacher and parent) switches role from the profile menu.
+
+## Daily oversight
+- **Dashboard**: today's attendance %, sections not marked, absent teachers and periods needing cover, pending leave/corrections/appointments/complaints, fee collection, results on hold.
+- **Substitutions**: approve suggested substitutes (or "Approve all suggested").
+- **Popup alerts**: urgent messages shown until each person acknowledges; see who has read.
+
+## Messaging & integrations
+- **Providers**: connect the school's WhatsApp (Cloud API/BSP), SMS, email, push and video provider; use **Send test**.
+- **Message routing**: which channels each message uses. Critical messages (absence, receipts, result hold) always keep WhatsApp/SMS.
+- **WhatsApp templates**: English and Urdu texts; edits go to Meta for approval.
+- **Delivery log / Cost report / Alerts**: every attempt with status and cost; alerts when a template is paused, failures exceed 5%/hour or the budget reaches 80%.
+
+## Security and privacy
+- **Security events**: failed and locked sign-ins, refused requests, blocked uploads, exports, system alerts.
+- **Data retention**: the schedule (SRS 8.5), a **Preview** of what is due, **Legal hold** (stops deletion for a category or one student), and **Export a student's data** for a guardian request or transfer.
+- **Audit log**: who changed what, with old and new values.
+
+## Good habits
+- Never share your password or code. Sign out on shared computers (the web signs you out after 30 minutes idle).
+- Use **Preview** before every import, voucher run or retention run.
+- Quote the **Request ID** shown in any error when contacting support.

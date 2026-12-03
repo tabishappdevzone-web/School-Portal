@@ -1,0 +1,44 @@
+# Continuous integration (NFR-MNT-01, NFR-SEC-14): typecheck, build, dependency audit and the
+# end-to-end acceptance suite against a real PostgreSQL on every push and pull request.
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: school_portal, POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C" }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://portal_api:portal_api_ci@localhost:5432/school_portal
+      DATABASE_ADMIN_URL: postgres://postgres:postgres@localhost:5432/school_portal
+      PORTAL_API_PASSWORD: portal_api_ci
+      JWT_SECRET: ci-only-jwt-secret-0123456789abcdefghijklmnopqrstuvwxyz
+      ENCRYPTION_KEY: Y2ktb25seS1lbmNyeXB0aW9uLWtleS0zMi1ieXRlcyE=
+      HASH_KEY: ci-only-hash-key
+      DEV_EXPOSE_CODES: "true"
+      RATE_LIMIT_SCALE: "10"
+      RATE_LIMIT_STORE: db
+      SCHEDULER: "on"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npx tsc --noEmit -p api && npx tsc --noEmit -p web
+      - run: npm run build
+      - run: node api/scripts/migrate.mjs && node api/scripts/seed.mjs
+      - run: node api/dist/main.js & npx wait-on -t 60000 http://localhost:3000/api/v1/health
+      - run: npm test -w api
+      - run: node api/scripts/backup.mjs && node api/scripts/restore.mjs --test
+  mobile:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npx tsc --noEmit && npx expo-doctor

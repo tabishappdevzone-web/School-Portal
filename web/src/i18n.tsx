@@ -1,0 +1,66 @@
+import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+
+// English and Urdu at launch, Urdu in RTL (SRS 2.2, 7.1). Keys fall back to English.
+const ur: Record<string, string> = {
+  // shell
+  'School Portal': 'اسکول پورٹل', Dashboard: 'ڈیش بورڈ', Students: 'طلبہ', Admissions: 'داخلے', Staff: 'عملہ', Users: 'صارفین',
+  Roles: 'کردار', 'School setup': 'اسکول سیٹ اپ', Import: 'درآمد', Promotion: 'ترقی', 'Audit log': 'آڈٹ لاگ', 'My account': 'میرا اکاؤنٹ',
+  Schools: 'اسکول', 'Dev outbox': 'پیغامات (ڈیولپمنٹ)', 'Sign out': 'سائن آؤٹ', 'Switch role': 'کردار تبدیل کریں',
+  'Dark mode': 'ڈارک موڈ', 'Light mode': 'لائٹ موڈ', People: 'افراد', Academics: 'تعلیمی', Administration: 'انتظامیہ', Platform: 'پلیٹ فارم',
+  'My children': 'میرے بچے', 'My profile': 'میری پروفائل', Overview: 'جائزہ',
+  // roles
+  super_admin: 'سپر ایڈمن', school_admin: 'اسکول ایڈمن', principal: 'پرنسپل', teacher: 'استاد', accountant: 'اکاؤنٹنٹ',
+  student: 'طالب علم', parent: 'والدین', receptionist: 'داخلہ افسر', librarian: 'لائبریرین', transport_manager: 'ٹرانسپورٹ مینیجر',
+  // common
+  Save: 'محفوظ کریں', Cancel: 'منسوخ', Close: 'بند کریں', Edit: 'ترمیم', Add: 'شامل کریں', Search: 'تلاش', Status: 'حیثیت',
+  Name: 'نام', Class: 'کلاس', Section: 'سیکشن', Campus: 'کیمپس', Actions: 'اقدامات', Loading: 'لوڈ ہو رہا ہے…', 'No records': 'کوئی ریکارڈ نہیں',
+  'Load more': 'مزید دکھائیں', Mobile: 'موبائل', Email: 'ای میل', Gender: 'جنس', Male: 'لڑکا', Female: 'لڑکی', 'Date of birth': 'تاریخ پیدائش',
+  Guardian: 'سرپرست', Guardians: 'سرپرست', Relationship: 'رشتہ', father: 'والد', mother: 'والدہ', guardian: 'سرپرست', other: 'دیگر',
+  Submit: 'جمع کرائیں', Next: 'آگے', Back: 'واپس', Required: 'ضروری', Yes: 'ہاں', No: 'نہیں', All: 'سب',
+  // statuses
+  active: 'فعال', invited: 'مدعو', suspended: 'معطل', deactivated: 'غیر فعال', withdrawn: 'خارج', graduated: 'فارغ التحصیل',
+  submitted: 'جمع شدہ', under_review: 'زیر جائزہ', info_requested: 'معلومات درکار', test_scheduled: 'ٹیسٹ مقرر', approved: 'منظور',
+  rejected: 'مسترد', waitlisted: 'انتظار فہرست', on_leave: 'چھٹی پر', left: 'چھوڑ گئے',
+  // login
+  'Sign in': 'سائن ان', 'School code': 'اسکول کوڈ', 'Email or mobile': 'ای میل یا موبائل', Password: 'پاس ورڈ', 'Forgot password?': 'پاس ورڈ بھول گئے؟',
+  'Sign in with mobile code': 'موبائل کوڈ سے سائن ان', 'Sign in with password': 'پاس ورڈ سے سائن ان', 'Send code': 'کوڈ بھیجیں',
+  'Verification code': 'تصدیقی کوڈ', Verify: 'تصدیق کریں', 'Complete School Management in One Portal': 'مکمل اسکول مینجمنٹ ایک پورٹل میں',
+  'School Management Portal': 'اسکول مینجمنٹ پورٹل', 'Trouble signing in? Contact the school office': 'سائن ان میں مسئلہ؟ اسکول آفس سے رابطہ کریں',
+  Attendance: 'حاضری', Fees: 'فیس', Results: 'نتائج', Communication: 'رابطہ', 'Apply for admission': 'داخلے کے لیے درخواست دیں',
+  'Track application': 'درخواست کی صورتحال', 'Admission form': 'داخلہ فارم', 'Application number': 'درخواست نمبر',
+  'Student details': 'طالب علم کی تفصیلات', 'Guardian details': 'سرپرست کی تفصیلات', Documents: 'دستاویزات', 'Class applied': 'مطلوبہ کلاس',
+  'Student full name': 'طالب علم کا پورا نام', 'Previous school': 'پچھلا اسکول', 'B-form number': 'ب فارم نمبر',
+  'Guardian name': 'سرپرست کا نام', 'Guardian mobile': 'سرپرست کا موبائل', 'Messaging consent': 'پیغامات کی اجازت',
+  'Verify mobile': 'موبائل کی تصدیق', 'Mobile verified': 'موبائل کی تصدیق ہو گئی', 'Application received': 'درخواست موصول ہو گئی',
+  'Coming in a later phase': 'اگلے مرحلے میں دستیاب', 'Upcoming holidays': 'آنے والی تعطیلات',
+  // Phase 2
+  'Online lectures': 'آن لائن لیکچرز', 'Progress reports': 'پیش رفت رپورٹس', 'Messaging & integrations': 'پیغامات اور انٹیگریشنز',
+  'Finance & results': 'فیس اور نتائج', 'Marks entry': 'نمبروں کا اندراج', 'Exams & results': 'امتحانات اور نتائج', 'Held results': 'روکے گئے نتائج',
+  'Daily work': 'روزمرہ کام', Timetable: 'ٹائم ٹیبل', 'Daily diary': 'روزانہ ڈائری', Homework: 'ہوم ورک', Planners: 'منصوبہ بندی',
+  Leave: 'چھٹی', Substitutions: 'متبادل استاد', Notices: 'نوٹس', 'Popup alerts': 'فوری اعلانات', Calendar: 'کیلنڈر',
+  Meetings: 'ملاقاتیں', Appointments: 'وقت کی بکنگ', Messages: 'پیغامات', Complaints: 'شکایات', 'Timetable editor': 'ٹائم ٹیبل ترتیب',
+};
+
+type Lang = 'en' | 'ur';
+type CtxT = { lang: Lang; setLang: (l: Lang) => void; t: (s: string) => string; theme: string; toggleTheme: () => void };
+const Ctx = createContext<CtxT>({ lang: 'en', setLang: () => {}, t: s => s, theme: 'light', toggleTheme: () => {} });
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem('sp.lang') as Lang) || 'en');
+  const [theme, setTheme] = useState(() => localStorage.getItem('sp.theme') ||
+    (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  useEffect(() => {
+    localStorage.setItem('sp.lang', lang);
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr';
+  }, [lang]);
+  useEffect(() => {
+    localStorage.setItem('sp.theme', theme);
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+  const t = (s: string) => (lang === 'ur' ? ur[s] ?? s : s);
+  return <Ctx.Provider value={{ lang, setLang, t, theme, toggleTheme: () => setTheme(x => (x === 'dark' ? 'light' : 'dark')) }}>{children}</Ctx.Provider>;
+}
+
+export const useI18n = () => useContext(Ctx);
+export const useT = () => useContext(Ctx).t;

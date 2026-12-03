@@ -1,0 +1,62 @@
+# Production-like stack for a single host or a staging environment (NFR-ARCH-04).
+# For larger installs run the same images on a container platform with managed
+# PostgreSQL (point-in-time recovery) and S3-compatible private storage.
+#   cp deploy/.env.production.example deploy/.env.production   # fill in every secret
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.production up -d --build
+#   docker compose -f deploy/docker-compose.prod.yml run --rm migrate
+name: school-portal
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: school_portal
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 10s, retries: 10 }
+
+  migrate:                       # one-shot: schema migrations + portal_api role
+    build: { context: .., dockerfile: deploy/api.Dockerfile }
+    command: ["node", "scripts/migrate.mjs"]
+    env_file: .env.production
+    depends_on: { db: { condition: service_healthy } }
+    profiles: ["tools"]
+
+  api:                           # stateless HTTP workers — scale horizontally (NFR-ARCH-03)
+    build: { context: .., dockerfile: deploy/api.Dockerfile }
+    restart: unless-stopped
+    env_file: .env.production
+    environment: { APP_ROLE: api }
+    volumes: [storage:/app/api/storage]
+    depends_on: { db: { condition: service_healthy }, clamav: { condition: service_started } }
+    deploy: { replicas: 2 }
+
+  worker:                        # scheduler, notification dispatch, retention (NFR-SCL-01)
+    build: { context: .., dockerfile: deploy/api.Dockerfile }
+    restart: unless-stopped
+    env_file: .env.production
+    environment: { APP_ROLE: worker }
+    volumes: [storage:/app/api/storage]
+    depends_on: { db: { condition: service_healthy } }
+
+  web:
+    build: { context: .., dockerfile: deploy/web.Dockerfile }
+    restart: unless-stopped
+    ports: ["8080:8080"]         # put the TLS load balancer / reverse proxy in front of this
+    depends_on: [api]
+
+  clamav:                        # malware scanning for uploads (NFR-SEC-06)
+    image: clamav/clamav:stable
+    restart: unless-stopped
+
+  backup:                        # nightly encrypted backup + monthly restore test (NFR-AVL-02/03)
+    build: { context: .., dockerfile: deploy/api.Dockerfile }
+    env_file: .env.production
+    volumes: [storage:/app/api/storage, backups:/app/api/backups]
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["while true; do node scripts/backup.mjs; if [ \"$(date +%d)\" = \"01\" ]; then node scripts/restore.mjs --test; fi; sleep 86400; done"]
+    depends_on: { db: { condition: service_healthy } }
+
+volumes: { dbdata: {}, storage: {}, backups: {} }
