@@ -68,6 +68,7 @@ npm run dev:web         # 3. web portal on http://localhost:5173
 | Accountant | `bfschool` | accounts@brightfuture.edu.pk |
 | Teacher | `bfschool` | usman@brightfuture.edu.pk |
 | Librarian (issue desk, catalogue, fines) | `bfschool` | librarian@brightfuture.edu.pk |
+| Transport Manager (routes, vehicles, student transport) | `bfschool` | transport@brightfuture.edu.pk |
 | Class teacher of Class 3-A (attendance, diary, leave demo) | `bfschool` | faisal@brightfuture.edu.pk |
 | Teacher **and** parent | `bfschool` | sana@brightfuture.edu.pk |
 | Parent (2 children; Hamza's result is on hold for an unpaid voucher) | `bfschool` | parent@example.pk |
@@ -263,8 +264,8 @@ npm run rotate-keys -- --dry-run
 - **Urdu for school-entered content and server messages**: the whole interface is in Urdu
   (`web/src/i18n-ur.ts`), but notices, diary text and in-app notification text stay in the
   language they were written in. WhatsApp/SMS templates already have Urdu versions.
-- **Release 2 / optional** (SRS 15), still to come: transport/GPS, quizzes, photo gallery,
-  advanced PTM, payroll/inventory. The library is done (see below).
+- **Release 2 / optional** (SRS 15), still to come: quizzes, photo gallery, advanced PTM,
+  payroll/inventory. Library and transport are done (see below).
 
 ### Added in 1.1
 
@@ -290,6 +291,18 @@ npm run rotate-keys -- --dry-run
 | Reports and dashboard | Titles, copies, books out, overdue, issued/returned/lost in a period, fines collected/waived/outstanding, most borrowed, loans by class and category; Librarian dashboard tiles for books issued, overdue and fines due |
 | Families and staff | Library page shows each child's (or the teacher's own) books, due dates, late days, fines and history |
 | Access | `library.manage`: Librarian, School Admin. `library.view`: Principal (read-only). Migration `010_library.sql` |
+
+### Release 2: Transport (SRS 5.15)
+
+| Area | What it does |
+|---|---|
+| Routes, stops, vehicles, drivers (FR-TRN-01) | Route code, name, vehicle, driver, attendant and monthly fee; stops in morning-run order with pickup/drop times, landmark and an optional stop fare; vehicles with seats, fitness and insurance expiry; drivers with licence expiry. Seats are checked: a full route refuses another student, and a vehicle cannot shrink below its riders |
+| Student assignments (FR-TRN-01) | A student rides a route and stop from a date (both ways, pickup only or drop only), inside the academic session. Changing route ends the current one the day before the new start, so history and past fees stay right; the family is told (Transport route assigned) |
+| Transport fees (FR-TRN-02) | Voucher generation adds a **Transport fee** line (head `TRANSPORT`) for every month the student is on transport: the stop fare if set, otherwise the route fee; concessions on that head apply. Reports show billed, collected and outstanding by route |
+| Route roster and alerts | Each route lists students by stop with guardian names and mobiles (emergency contacts); **Message guardians** sends a route alert (bus late, vehicle changed, no service) to guardians of everyone on the route |
+| Live bus location (FR-TRN-03) | Off by default. Only the School Admin can turn it on, after writing down the safety and consent review (kept with the setting and audited). A GPS tracker or driver app posts to `POST /api/v1/transport/tracker?t=<school id>` with header `X-Tracker-Key` (one key per vehicle, shown once, revocable): `start`, `ping` (lat/lng) and `end`. Location is accepted only during a run; guardians of riders see the last position with a map link; points are deleted after the retention period (30 days by default) and runs left open are closed after 4 hours |
+| Daily job | 07:00: fitness, insurance and licence expiry warnings to transport managers (30 days ahead and on expiry), forgotten runs closed, old location points deleted; run by hand with `POST /admin/jobs/run {"job":"transport_daily"}` |
+| Access | `transport.manage`: Transport Manager, School Admin. `transport.view`: Principal, Accountant. Families see their child's route under **Transport**. Migration `011_transport.sql` |
 
 ## Production notes
 

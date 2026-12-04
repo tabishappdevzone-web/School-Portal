@@ -54,6 +54,7 @@ export default function Shell() {
       { to: '/results', label: t('Results'), icon: 'i-award', show: can('results.view') && ['parent', 'student'].includes(me.activeRole) },
       { to: '/progress', label: t('Progress reports'), icon: 'i-chart', show: can('progress.view', 'progress.write', 'progress.review') },
       { to: '/library', label: t('Library'), icon: 'i-book', show: can('library.manage', 'library.view') || ['parent', 'student', 'teacher'].includes(me.activeRole) },
+      { to: '/transport', label: t('Transport'), icon: 'i-bus', show: can('transport.manage', 'transport.view') || ['parent', 'student'].includes(me.activeRole) },
       { to: '/results/holds', label: t('Held results'), icon: 'i-lock', show: can('results.release', 'fees.manage') && !can('exams.manage', 'results.publish') },
     ]],
     [t('Academics'), [

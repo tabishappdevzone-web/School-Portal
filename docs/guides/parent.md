@@ -29,6 +29,13 @@
 **Library** lists the books each child has borrowed, the date to return them by, and any fine. A reminder
 comes the morning after a book becomes overdue; a fine is added for each day late.
 
+## Transport
+**Transport** shows each child's route, stop, pickup and drop times, the vehicle, and the driver's and
+attendant's mobile numbers, with the monthly fare (it is added to the fee voucher). You get a message when
+the route or stop changes and when the school sends a route alert (for example the bus is running late).
+If the school uses live bus location, the bus's last position appears here during the morning and
+afternoon runs — tap **See on map**.
+
 ## Students
 Sign in with your own account to see your timetable, diary, results and progress reports, and to join
 online lectures with one tap (choose **Join audio only** on weak mobile data).

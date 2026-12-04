@@ -33,6 +33,13 @@ Turn on an authenticator app under **My account → Two-step verification**.
 - **WhatsApp templates**: English and Urdu texts; edits go to Meta for approval.
 - **Delivery log / Cost report / Alerts**: every attempt with status and cost; alerts when a template is paused, failures exceed 5%/hour or the budget reaches 80%.
 
+## Transport and live bus location
+The Transport Manager runs routes, vehicles and student transport. **Live bus location** is your decision:
+in **Transport → Settings** write down the safety and consent review (guardian consent, the GPS provider or
+driver app contract, who sees the location, how long it is kept) and press **Turn on live location**. The note
+and the date are kept with the setting and in the audit log. You can turn it off at any time; trackers are
+then refused and families no longer see the bus.
+
 ## Security and privacy
 - **Security events**: failed and locked sign-ins, refused requests, blocked uploads, exports, system alerts.
 - **Data retention**: the schedule (SRS 8.5), a **Preview** of what is due, **Legal hold** (stops deletion for a category or one student), and **Export a student's data** for a guardian request or transfer.

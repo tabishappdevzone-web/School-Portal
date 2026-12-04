@@ -27,7 +27,7 @@ export class NotificationsController {
   @Post('admin/jobs/run') @HttpCode(200)
   async runJob(@Auth() a: AuthCtx, @Body() body: unknown) {
     if (!a.perms['school.configure']) throw Errors.forbidden();
-    const b = parse(z.object({ job: z.enum(['absence_alerts', 'diary_check', 'fees_daily', 'dispatch', 'lectures', 'payments_verify', 'progress_reminders', 'retention', 'library_overdue']), date: z.preprocess(emptyToUndef, z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()) }), body);
+    const b = parse(z.object({ job: z.enum(['absence_alerts', 'diary_check', 'fees_daily', 'dispatch', 'lectures', 'payments_verify', 'progress_reminders', 'retention', 'library_overdue', 'transport_daily']), date: z.preprocess(emptyToUndef, z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()) }), body);
     if (b.job === 'dispatch') return { dispatched: await this.n.dispatch(a.tenantId) };
     return this.scheduler.runTenant(a.tenantId, a.timezone, { job: b.job, date: b.date });
   }

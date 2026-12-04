@@ -406,6 +406,60 @@ try {
   await q(`INSERT INTO fee_concession (tenant_id, student_id, fee_head_id, kind, value, valid_from, reason, status, requested_by, approved_by, approved_at)
            VALUES ($1,$2,$3,'percent',10,'2026-04-01','Sibling discount','approved',$4,$5, now())`, [t, zoya, H.TUITION, accountantU, principalU]);
 
+  // ------------------------------------------------------- Transport (SRS 5.15, Release 2)
+  // Javed Iqbal (Transport Manager) gets a login; three vans/buses with drivers, routes with stops and fares;
+  // students on routes from the start of the session (Hamza and Zoya on Route R1). Live location stays off.
+  const transportU = await user(t, 'Javed Iqbal', { email: 'transport@brightfuture.edu.pk', mobile: '+923001110006', roles: ['transport_manager'] });
+  await q(`UPDATE staff SET user_id = $2 WHERE tenant_id = $1 AND full_name = 'Javed Iqbal'`, [t, transportU]);
+  const veh = async (reg, model, cap, fitness, insurance) => (await one(
+    `INSERT INTO transport_vehicle (tenant_id, reg_no, make_model, capacity, fitness_expiry, insurance_expiry) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [t, reg, model, cap, fitness, insurance])).id;
+  const vHiace = await veh('LEB-1234', 'Toyota Hiace (2019)', 14, addD(today, 20), addD(today, 200));     // fitness due soon
+  const vCoaster = await veh('LES-5678', 'Toyota Coaster (2017)', 26, addD(today, 150), addD(today, 90));
+  const vBolan = await veh('LEC-9012', 'Suzuki Bolan (2021)', 8, addD(today, 300), addD(today, -3));       // insurance lapsed
+  const drv = async (name, mobile, lic, exp) => (await one(
+    `INSERT INTO transport_driver (tenant_id, full_name, mobile, licence_no, licence_expiry) VALUES ($1,$2,$3,$4,$5) RETURNING id`, [t, name, mobile, lic, exp])).id;
+  const dAslam = await drv('Muhammad Aslam', '+923214455661', 'LHR-DL-448812', addD(today, 400));
+  const dRasool = await drv('Ghulam Rasool', '+923214455662', 'LHR-DL-302144', addD(today, 12));        // licence due soon
+  const dShahid = await drv('Shahid Butt', '+923214455663', 'LHR-DL-519930', addD(today, 600));
+  const rte = async (code, name, vehicle, driver, attendant, attMobile, fee) => (await one(
+    `INSERT INTO transport_route (tenant_id, code, name, vehicle_id, driver_id, attendant_name, attendant_mobile, monthly_fee) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+    [t, code, name, vehicle, driver, attendant, attMobile, fee])).id;
+  const routes = {
+    R1: { id: await rte('R1', 'Model Town – Faisal Town', vHiace, dAslam, 'Nasreen Bibi', '+923214455671', 4500), fee: 4500,
+      stops: [['Model Town Link Road', '06:55', '13:50', null, 'Near Kalma Chowk flyover'], ['Faisal Town Block C', '07:05', '13:40', null, 'Opposite Akbar Chowk mosque'],
+        ['Township Sector A2', '07:15', '13:30', 5000, 'Near Township market'], ['Green Town', '07:25', '13:20', 5000, null]] },
+    R2: { id: await rte('R2', 'Johar Town – Wapda Town', vCoaster, dRasool, 'Shazia Parveen', '+923214455672', 5000), fee: 5000,
+      stops: [['Johar Town Block G', '06:50', '13:55', null, 'Near Emporium Mall'], ['Expo Centre', '07:00', '13:45', null, null],
+        ['Wapda Town Roundabout', '07:10', '13:35', 5500, null]] },
+    R3: { id: await rte('R3', 'DHA Phase 5 – Cantt', vBolan, dShahid, null, null, 6000), fee: 6000,
+      stops: [['DHA Phase 5 Y Block', '06:45', '14:00', null, null], ['Cavalry Ground', '07:00', '13:45', null, 'Near Cavalry Ground gate']] },
+  };
+  for (const r of Object.values(routes)) {
+    r.stopIds = [];
+    for (const [i, [name, pick, drop, fee, landmark]] of r.stops.entries()) {
+      r.stopIds.push({ id: (await one(`INSERT INTO transport_stop (tenant_id, route_id, seq, name, landmark, pickup_time, drop_time, fee) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+        [t, r.id, i + 1, name, landmark, pick, drop, fee])).id, fee: fee ?? r.fee });
+    }
+  }
+  const trnFee = {};   // student id → monthly fare, used on the seeded vouchers below
+  const ride = async (studentId, r, stopIdx, from, to = null, reason = null) => {
+    const st = r.stopIds[stopIdx];
+    await q(`INSERT INTO transport_assignment (tenant_id, student_id, session_id, route_id, stop_id, from_date, to_date, end_reason, created_by, ended_by)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, [t, studentId, s2627, r.id, st.id, from, to, reason, transportU, to ? transportU : null]);
+    if (!to) trnFee[studentId] = st.fee;
+  };
+  await ride(hamza, routes.R1, 1, '2026-04-01');
+  await ride(zoya, routes.R1, 1, '2026-04-01');
+  const riders = (await q(`SELECT s.id FROM enrolment e JOIN student s ON s.id = e.student_id WHERE e.tenant_id = $1 AND e.status = 'active' AND s.id <> ALL($2)
+                           ORDER BY s.gr_no`, [t, [hamza, zoya]])).map(r => r.id);
+  for (let i = 0; i < 11; i++) await ride(riders[i], routes.R1, i % 4, '2026-04-01');             // R1: 13 of 14 seats
+  for (let i = 11; i < 29; i++) await ride(riders[i], routes.R2, i % 3, '2026-04-01');            // R2: 18 of 26 seats
+  for (let i = 29; i < 37; i++) await ride(riders[i], routes.R3, i % 2, '2026-04-01');            // R3: full (8 of 8)
+  // A student who moved house: Route R2 until late October, Route R1 since
+  await ride(riders[37], routes.R2, 0, '2026-04-01', '2026-10-25', 'Changed route or stop');
+  await ride(riders[37], routes.R1, 3, '2026-10-26');                                              // R1 now 14 of 14
+  const H_TRANSPORT = await head('TRANSPORT', 'Transport fee');
+
   // Vouchers for November (due 10 Nov) and December (due 10 Dec); quarterly exam fee in October/January cycle → not in Nov/Dec
   const activeEnrols = await q(`SELECT e.id, e.student_id, sec.class_id, c.name AS class_name FROM enrolment e JOIN section sec ON sec.id = e.section_id
                                  JOIN school_class c ON c.id = sec.class_id WHERE e.tenant_id = $1 AND e.status = 'active'`, [t]);
@@ -417,6 +471,7 @@ try {
     for (const e of activeEnrols) {
       const lines = [[H.TUITION, TUITION[e.class_name]]];
       if (/Class [3-6]/.test(e.class_name)) lines.push([H.COMPUTER, 800]);
+      if (trnFee[e.student_id]) lines.push([H_TRANSPORT, trnFee[e.student_id]]);
       vseq[period]++;
       const inv = (await one(`INSERT INTO invoice (tenant_id, voucher_no, enrolment_id, period_label, issue_date, due_date, offline_ref, status, created_at)
                               VALUES ($1,$2,$3,$4,$5,$6,$7,'issued',$5::date + time '09:00') RETURNING id`,

@@ -13,6 +13,7 @@ import { actor, AuthCtx } from '../auth/auth.context';
 import { NotificationsService } from '../notifications/notifications.service';
 import { releaseHoldsIfCleared } from '../results/hold';
 import { createCheckout, GatewayConfig, ProviderEvent, sandboxEvent, verifySandboxLink, verifyWebhook } from './gateways';
+import { transportCharge } from '../transport/transport.service';
 
 export const cents = (v: unknown) => Math.round(Number(v ?? 0) * 100);
 export const money = (c: number) => (c / 100).toFixed(2);
@@ -200,6 +201,14 @@ export class FeesService {
       const structure = await q.many(`SELECT class_id, fee_head_id, amount, frequency FROM fee_structure_item WHERE session_id = $1`, [se.id]);
       const t = await q.one(`SELECT code FROM tenant WHERE id = $1`, [a.tenantId]);
       let created = 0, skipped = 0, totalCents = 0;
+      // Head-specific concession wins over an all-heads concession
+      const concessionOn = async (studentId: string, headId: string, amount: number) => {
+        const conc = await q.one(
+          `SELECT kind, value FROM fee_concession WHERE student_id = $1 AND status = 'approved' AND (fee_head_id = $2 OR fee_head_id IS NULL)
+              AND valid_from <= $3 AND (valid_to IS NULL OR valid_to >= $3) ORDER BY fee_head_id IS NULL, created_at DESC LIMIT 1`,
+          [studentId, headId, b.issueDate]);
+        return !conc ? 0 : conc.kind === 'percent' ? Math.round((amount * Number(conc.value)) / 100) : Math.min(amount, cents(conc.value));
+      };
       const byClass: Record<string, { className: string; vouchers: number; amount: number }> = {};
       for (const e of enrols) {
         if (await q.one(`SELECT 1 FROM invoice WHERE enrolment_id = $1 AND period_label = $2`, [e.id, b.periodLabel])) { skipped++; continue; }
@@ -211,13 +220,13 @@ export class FeesService {
                 WHERE e2.student_id = $1 AND ii.fee_head_id = $2 AND i.status <> 'cancelled' LIMIT 1`, [e.student_id, s.fee_head_id])));
           if (!due) continue;
           const amount = cents(s.amount);
-          // Head-specific concession wins over an all-heads concession
-          const conc = await q.one(
-            `SELECT kind, value FROM fee_concession WHERE student_id = $1 AND status = 'approved' AND (fee_head_id = $2 OR fee_head_id IS NULL)
-                AND valid_from <= $3 AND (valid_to IS NULL OR valid_to >= $3) ORDER BY fee_head_id IS NULL, created_at DESC LIMIT 1`,
-            [e.student_id, s.fee_head_id, b.issueDate]);
-          const discount = !conc ? 0 : conc.kind === 'percent' ? Math.round((amount * Number(conc.value)) / 100) : Math.min(amount, cents(conc.value));
-          lines.push({ headId: s.fee_head_id, amount, discount });
+          lines.push({ headId: s.fee_head_id, amount, discount: await concessionOn(e.student_id, s.fee_head_id, amount) });
+        }
+        // Transport (FR-TRN-02): the route or stop fare for a student on school transport in this month
+        const trn = await transportCharge(q, a.tenantId, e.student_id, b.periodLabel);
+        if (trn && !lines.some(l => l.headId === trn.headId)) {
+          const amount = cents(trn.amount);
+          lines.push({ headId: trn.headId, amount, discount: await concessionOn(e.student_id, trn.headId, amount) });
         }
         if (!lines.length) { skipped++; continue; }
         const net = lines.reduce((n, l) => n + l.amount - l.discount, 0);

@@ -12,6 +12,7 @@ import { ProgressService } from '../progress/progress.service';
 import { OpsService } from '../ops/ops.service';
 import { RetentionService } from '../retention/retention.service';
 import { LibraryService } from '../library/library.service';
+import { TransportService } from '../transport/transport.service';
 import { metrics } from '../common/ops';
 
 const TICK_MS = 30_000;
@@ -29,7 +30,8 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
 
   constructor(private readonly db: Db, private readonly notifications: NotificationsService, private readonly fees: FeesService,
     private readonly lectures: LecturesService, private readonly progress: ProgressService,
-    private readonly ops: OpsService, private readonly retention: RetentionService, private readonly library: LibraryService) {}
+    private readonly ops: OpsService, private readonly retention: RetentionService, private readonly library: LibraryService,
+    private readonly transport: TransportService) {}
 
   onModuleInit() {
     if (process.env.SCHEDULER === 'off' || config.appRole === 'api') return;
@@ -144,6 +146,10 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
       // Library overdue reminders, once a day from 08:00 (SRS 6.7, FR-LIB-02)
       if ((force ? force.job === 'library_overdue' : lp.hour >= 8) && (force || await this.claim(q, tenantId, 'library_overdue', date))) {
         summary.libraryOverdue = await this.library.sendOverdueReminders(q, tenantId, date);
+      }
+      // Transport: document expiry warnings, forgotten trips closed, old bus locations deleted (FR-TRN-03), from 07:00
+      if ((force ? force.job === 'transport_daily' : lp.hour >= 7) && (force || await this.claim(q, tenantId, 'transport_daily', date))) {
+        summary.transport = await this.transport.daily(q, tenantId, date);
       }
 
       // Retention schedule (SRS 8.5): monthly, at night (02:00 or later), once per school per month

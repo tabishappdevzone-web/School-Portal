@@ -58,6 +58,10 @@ Legend for tests: `e2e` = Phase 1 file, `p2`…`p5` = phase files in `api/test/`
 | AC-46 | Overdue book or unpaid fine blocks a new issue; return works out the fine; payment gives a receipt | library test "issue desk: …" | Return an overdue book at the desk and collect the fine | ☐ |
 | AC-47 | One renewal only, none when overdue; lost book charges the price; waiver needs a reason and is audited | library test "renewal once; …" | Renew a staff loan twice; mark a copy lost; waive | ☐ |
 | AC-48 | Overdue reminder reaches the guardian; families see only their own children's books | library test "overdue reminders …" | Parent checks Library and notifications the next morning | ☐ |
+| AC-49 | Route change takes effect from the chosen date; full routes refuse; family told | transport test "assignments follow effective dates…" | Move a student to another stop from next Monday | ☐ |
+| AC-50 | Transport fare appears on the voucher (stop fare or route fee) and in the transport fee report | transport test "transport fare goes on the fee voucher…" | Generate next month's vouchers; compare with the route list | ☐ |
+| AC-51 | Live location stays off until the School Admin records the review; recorded only during a run; families see their bus | transport test "live location stays off…" | Pilot with one van and the tracker provider on staging | ☐ |
+| AC-52 | Route alert reaches guardians of riders; expiring vehicle/driver documents warned | transport test "route alerts reach guardians…" | Send "running late" for one route; check a parent's phone | ☐ |
 
 **Phase 5 additions verified automatically:** security headers and error contract, malware scanning,
 security events, health/readiness/metrics, retention with legal holds, student data export, production

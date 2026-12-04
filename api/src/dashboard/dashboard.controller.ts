@@ -8,6 +8,7 @@ import { unmarkedSections } from '../attendance/attendance.service';
 import { absentStaff } from '../timetable/substitutions.service';
 import { FeesService } from '../fees/fees.service';
 import { LibraryService } from '../library/library.service';
+import { TransportService } from '../transport/transport.service';
 
 /**
  * Role dashboards (SRS 5.18). Phase 2 adds attendance, timetable, homework,
@@ -16,7 +17,7 @@ import { LibraryService } from '../library/library.service';
  */
 @Controller('dashboards')
 export class DashboardController {
-  constructor(private readonly db: Db, private readonly fees: FeesService, private readonly library: LibraryService) {}
+  constructor(private readonly db: Db, private readonly fees: FeesService, private readonly library: LibraryService, private readonly transport: TransportService) {}
 
   @Get('me') @Perm('dashboard.view')
   async me(@Auth() a: AuthCtx) {
@@ -176,6 +177,11 @@ export class DashboardController {
         const lib = await this.library.dashboardTiles(q, today);
         if (a.role === 'librarian') tiles.splice(0, tiles.length, ...lib, tiles.find(t => t.key === 'students'));
         else tiles.push(...lib.slice(1));
+      }
+      if (a.perms['transport.manage']) {
+        const trn = await this.transport.dashboardTiles(q, a.tenantId, today);
+        if (a.role === 'transport_manager') tiles.splice(0, tiles.length, ...trn, ...tiles.filter(t => t?.key === 'students'));
+        else tiles.push(...trn);
       }
 
       const recentApplications = a.perms['admissions.view'] ? await q.many(

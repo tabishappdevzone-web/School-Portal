@@ -34,6 +34,7 @@ import { LecturesPage, LiveRoomPage, RecordingPage } from './pages/Lectures';
 import { ProgressPage } from './pages/Progress';
 import { PlatformOpsPage, RetentionPage, SecurityPage } from './pages/Operations';
 import { BookDetailPage, LibraryPage } from './pages/Library';
+import { RouteDetailPage, TransportPage } from './pages/Transport';
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { me, ready } = useAuth();
@@ -114,6 +115,8 @@ function App() {
         <Route path="progress" element={<ProgressPage />} />
         <Route path="library" element={<LibraryPage />} />
         <Route path="library/books/:id" element={<BookDetailPage />} />
+        <Route path="transport" element={<TransportPage />} />
+        <Route path="transport/routes/:id" element={<RouteDetailPage />} />
         <Route path="integrations" element={<IntegrationsPage />} />
         <Route path="security" element={<SecurityPage />} />
         <Route path="retention" element={<RetentionPage />} />
