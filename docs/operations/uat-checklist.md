@@ -66,6 +66,10 @@ Legend for tests: `e2e` = Phase 1 file, `p2`…`p5` = phase files in `api/test/`
 | AC-54 | Student paper has no answer keys; answers survive a reload; auto marking plus teacher marking of long answers; one attempt enforced | quizzes test "student attempt…" | Take a quiz on a phone, reload midway, submit; mark the long answer | ☐ |
 | AC-55 | Time limit enforced by the server: late answers are not accepted and the saved ones are submitted | quizzes test "deadline is enforced…" | Start a 1-minute quiz, close the browser, check the result after it ends | ☐ |
 | AC-56 | "After close" results stay hidden until the quiz closes; parents and Principal see results; per-question report | quizzes tests "results after close…" and "oversight and reports…" | Close a quiz early; check the parent's view and the teacher's results tab | ☐ |
+| AC-57 | Families see only approved albums for their sections; photos with any tagged student lacking consent stay hidden | gallery test "families see only published albums…" | Parent opens Sports Day: count photos against the staff view | ☐ |
+| AC-58 | Teacher albums need approval by someone else; send back with a note; families told on publish | gallery test "teacher builds an album…" | Teacher uploads 5 photos and tags; Principal sends back once, then approves | ☐ |
+| AC-59 | Withdrawn consent hides photos at once; office answers need evidence; history keeps the wording version | gallery test "photo consent…" | Parent switches to "Do not allow"; check the album; change the wording and view history | ☐ |
+| AC-60 | Reported photo hidden at once; approvers alerted; keep/remove decision reaches the reporter | gallery test "reports hide a photo…" | Parent reports a photo; Principal removes it with a note | ☐ |
 
 **Phase 5 additions verified automatically:** security headers and error contract, malware scanning,
 security events, health/readiness/metrics, retention with legal holds, student data export, production

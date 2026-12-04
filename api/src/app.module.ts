@@ -60,18 +60,20 @@ import { TransportService } from './transport/transport.service';
 import { TransportController } from './transport/transport.controller';
 import { QuizzesService } from './quizzes/quizzes.service';
 import { QuizzesController } from './quizzes/quizzes.controller';
+import { GalleryService } from './gallery/gallery.service';
+import { GalleryController } from './gallery/gallery.controller';
 
 @Module({
   controllers: [
     HealthController, AuthController, SetupController, UsersController, FilesController, StaffController,
     StudentsController, AdmissionsController, DashboardController, PlatformController, ImportsController, AuditController,
     NotificationsController, TimetableController, AttendanceController, DiaryController, CommunicationController, FeesController, ResultsController,
-    IntegrationsController, LecturesController, ProgressController, OpsController, RetentionController, RecordsController, LibraryController, TransportController, QuizzesController,
+    IntegrationsController, LecturesController, ProgressController, OpsController, RetentionController, RecordsController, LibraryController, TransportController, QuizzesController, GalleryController,
   ],
   providers: [
     Db, MessagingService, AuthService, SetupService, UsersService, FilesService, StaffService, StudentsService, AdmissionsService,
     NotificationsService, TimetableService, SubstitutionsService, AttendanceService, LeaveService, DiaryService, PlannerService,
-    NoticesService, MeetingsService, MessagesService, SchedulerService, FeesService, ResultsService, IntegrationsService, LecturesService, ProgressService, OpsService, RetentionService, RecordsService, LibraryService, TransportService, QuizzesService,
+    NoticesService, MeetingsService, MessagesService, SchedulerService, FeesService, ResultsService, IntegrationsService, LecturesService, ProgressService, OpsService, RetentionService, RecordsService, LibraryService, TransportService, QuizzesService, GalleryService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
 })

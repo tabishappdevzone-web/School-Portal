@@ -128,7 +128,9 @@ Release 1.1 and 2 tests cover records and certificates, the library (issue, retu
 renewals, fines, lost books, reports), transport (seats, date-aware assignments,
 fares on vouchers, live location behind the review, route alerts) and quizzes
 (teacher scope, locked papers, no answer keys before results, server-side deadline,
-teacher marking, results after close, oversight) — **90 tests in total**.
+teacher marking, results after close, oversight) and the photo gallery (photo consent
+hiding photos from families, teacher album flow with approval, consent versions,
+reported photos) — **94 tests in total**.
 
 The demo data is generated relative to today's date: one teacher (Kamran Akhtar)
 is absent today so substitutions can be shown, and today's attendance is left
@@ -268,8 +270,8 @@ npm run rotate-keys -- --dry-run
 - **Urdu for school-entered content and server messages**: the whole interface is in Urdu
   (`web/src/i18n-ur.ts`), but notices, diary text and in-app notification text stay in the
   language they were written in. WhatsApp/SMS templates already have Urdu versions.
-- **Release 2 / optional** (SRS 15), still to come: photo gallery, advanced PTM,
-  payroll/inventory. Library, transport and quizzes are done (see below).
+- **Release 2 / optional** (SRS 15), still to come: advanced PTM, payroll/inventory.
+  Library, transport, quizzes and the photo gallery are done (see below).
 
 ### Added in 1.1
 
@@ -322,6 +324,18 @@ scope below was set during the build, following how diary, homework and results 
 | Results for teachers | Per quiz: submitted / not started / in progress, average, highest and lowest percentage, students waiting for marking, and for each question how many answered and got it right |
 | Dashboards | Students: quizzes still to take. Teachers: quiz answers to mark |
 | Access | `quizzes.manage` and `quizzes.view` (assigned sections): Teacher. `quizzes.view` (school): Principal, School Admin (read-only). `quizzes.take`: Student. `quizzes.view` (linked): Parent. Migration `012_quizzes.sql` |
+
+### Release 2: Event photo gallery (FR-NOT-08)
+
+| Area | What it does |
+|---|---|
+| Albums | A teacher makes an album for an event in their own sections (the School Admin can also make whole-school albums): title, date, description, sections, then uploads JPG/PNG photos (up to 200 per album) with captions and a cover photo |
+| Tagging and consent | Every student who can be recognised is tagged. A photo is shown to families only when **every** tagged student's guardian has said yes to photo consent; otherwise it stays visible to staff with a "No consent" badge. Withdrawing consent hides the photos at once, including in albums already published |
+| Approval | **Send for approval** goes to the Principal and School Admin (**Photo album to approve**). They approve and publish (parents, students and teachers of the sections are told: **New photo album**) or send it back with a note. Nobody approves their own album. A published album can be reopened to draft or archived |
+| Photo consent | Guardians answer Allow / Do not allow on the gallery page for each child. The office records paper answers with evidence (for example "signed form received 3 Dec"). Answers are never overwritten: history keeps who decided, when, how, and which wording version (`GAL-1`, `GAL-2`…) they agreed to. Changing the wording in Settings starts a new version. A section overview shows yes / no / not asked |
+| Reports | Anyone who can see a photo can report it; it is hidden for everyone straight away and the approvers get an urgent alert (**Photo reported**). They keep it or remove it with a note, and the person who reported it is told |
+| Viewing | Families see only showable photos of published albums for their children's sections (or whole-school albums), with their own children's names; links to photos are signed and expire after 30 minutes. Dashboard tile for approvers: albums to approve and reported photos |
+| Access | `gallery.manage`: Teacher (own sections), School Admin. `gallery.approve`: Principal, School Admin. `gallery.view`: Teacher, Principal, School Admin, Student, Parent. Migration `013_gallery.sql` |
 
 ## Production notes
 

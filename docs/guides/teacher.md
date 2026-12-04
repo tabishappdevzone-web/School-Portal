@@ -37,6 +37,15 @@ same way; allow notifications.
   The result reaches the student and parents when every long answer is marked.
 - **Duplicate** reuses a quiz for another section; **Close now** ends it early (open attempts are submitted).
 
+## Photo gallery
+- **Photo gallery → New album**: event title, date, description and which of your sections it is for, then
+  **Add photos** (JPG or PNG; you can pick many at once).
+- Open each photo's **Caption and tags**: write a caption and tick every student who can be recognised. The
+  list shows each student's photo consent; a photo with a student whose guardian has not said yes is never
+  shown to families (it keeps a "No consent" badge). **Use as cover** picks the album cover.
+- **Send for approval** when it is ready. The Principal or School Admin publishes it or sends it back with a
+  note; edit and send it again. Families of your sections are told when it is published.
+
 ## Marks entry
 - **Marks entry** → your subject → enter marks (cannot exceed the maximum); mark Absent/Exempt explicitly.
 - **Save draft** any time; **Submit** when every student has a value. Submitted marks are read-only unless returned.

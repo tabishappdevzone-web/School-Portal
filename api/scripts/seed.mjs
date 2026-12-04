@@ -7,6 +7,59 @@ import pg from 'pg';
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import { env, encrypt, searchHash } from './lib.mjs';
+import zlib from 'node:zlib';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Placeholder event photos for the gallery demo: simple drawn scenes (sky, ground, bunting, figures) as PNG.
+const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = buf => { let c = 0xffffffff; for (const b of buf) c = CRC[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+  const td = Buffer.concat([Buffer.from(type), data]);
+  const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td));
+  return Buffer.concat([len, td, crc]);
+}
+function scenePng(seedNo, theme) {
+  const W = 720, H = 480;
+  let st = seedNo * 9301 + 49297;
+  const rnd = () => ((st = (st * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const sky = [theme.sky, theme.sky2], ground = theme.ground;
+  const people = Array.from({ length: 4 + Math.floor(rnd() * 5) }, () => ({
+    x: 60 + rnd() * (W - 120), y: H * 0.62 + rnd() * H * 0.22, s: 0.7 + rnd() * 0.6,
+    c: theme.shirts[Math.floor(rnd() * theme.shirts.length)],
+  })).sort((p, q) => p.y - q.y);
+  const sun = { x: 80 + rnd() * (W - 160), y: 60 + rnd() * 50, r: 34 };
+  const flags = ['#e63946', '#f4a261', '#2a9d8f', '#e9c46a', '#457b9d'];
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const raw = Buffer.alloc((W * 3 + 1) * H);
+  for (let y = 0; y < H; y++) {
+    raw[y * (W * 3 + 1)] = 0;
+    for (let x = 0; x < W; x++) {
+      const t = y / H;
+      let col;
+      if (y < H * 0.58) { const a = hex(sky[0]), b = hex(sky[1]); col = a.map((v, i) => Math.round(v + (b[i] - v) * (t / 0.58))); }
+      else { const g = hex(ground); const shade = 1 - (t - 0.58) * 0.5; col = g.map(v => Math.round(v * shade)); }
+      if ((x - sun.x) ** 2 + (y - sun.y) ** 2 < sun.r ** 2) col = [255, 214, 102];
+      // bunting: a rope with triangles
+      const rope = 40 + Math.sin(x / W * Math.PI) * 30;
+      const k = Math.floor(x / 36), dx = x - k * 36 - 18;
+      if (y > rope && y < rope + 28 - Math.abs(dx) * 1.5 && Math.abs(dx) < 16) col = hex(flags[k % flags.length]);
+      if (Math.abs(y - rope) < 1.2) col = [80, 80, 80];
+      for (const p of people) {
+        const hr = 16 * p.s, bw = 22 * p.s, bh = 52 * p.s;
+        if ((x - p.x) ** 2 + (y - (p.y - bh - hr)) ** 2 < hr * hr) col = [233, 196, 160];
+        else if (Math.abs(x - p.x) < bw && y > p.y - bh && y < p.y) col = hex(p.c);
+      }
+      const o = y * (W * 3 + 1) + 1 + x * 3;
+      raw[o] = col[0]; raw[o + 1] = col[1]; raw[o + 2] = col[2];
+    }
+  }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 2; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), pngChunk('IHDR', ihdr), pngChunk('IDAT', zlib.deflateSync(raw, { level: 6 })), pngChunk('IEND', Buffer.alloc(0))]);
+}
+const STORAGE = join(dirname(fileURLToPath(import.meta.url)), '..', env.STORAGE_DIR || './storage');
 
 if (env.NODE_ENV === 'production') { console.error('Refusing to seed demo data in production.'); process.exit(1); }
 
@@ -741,6 +794,91 @@ try {
     await question(mth, 3, 'true_false', '3/4 is greater than 1/2.', 1, { answer: true });
     const drf = await quiz('URD', 'Urdu haroof aur alfaaz', hrs(24 * 7), hrs(24 * 9), { status: 'draft' });
     await question(drf, 1, 'single', 'Which of these is a vowel sound (harf-e-illat)?', 2, { options: ['alif', 'bay', 'jeem', 'daal'], correct: [0] });
+  }
+
+  // ------------------------------------------------------- Event photo gallery (FR-NOT-08, Release 2)
+  // Photo consent recorded for most students (office, from the admission form); Hamza's father said yes in the portal;
+  // one Class 3-A student's guardian said no (photos with that child are withheld); one was never asked.
+  // A published whole-school Sports Day album, a Class 3-A Science Fair album waiting for the Principal, a draft picnic album,
+  // and one reported photo waiting for review.
+  {
+    const kidsAll = await q(`SELECT s.id FROM student s WHERE s.tenant_id = $1 AND s.status = 'active'`, [t]);
+    const c3 = c3students.filter(s => s.id !== hamza);
+    const saidNo = c3[2], notAsked = c3[3];
+    for (const k of kidsAll) {
+      if (k.id === notAsked.id || k.id === saidNo.id || k.id === hamza) continue;
+      await q(`INSERT INTO gallery_consent (tenant_id, student_id, decision, text_version, source, evidence, decided_by, decided_at)
+               VALUES ($1,$2,'yes','GAL-1','office','Photo consent ticked on the admission form',$3, now() - interval '60 days')`, [t, k.id, adminU]);
+    }
+    const hamzaGuardian = (await one(`SELECT g.id FROM guardian g WHERE g.user_id = $1`, [demoParentUser])).id;
+    await q(`INSERT INTO gallery_consent (tenant_id, student_id, decision, text_version, source, guardian_id, decided_by, decided_at)
+             VALUES ($1,$2,'yes','GAL-1','portal',$3,$4, now() - interval '20 days')`, [t, hamza, hamzaGuardian, demoParentUser]);
+    await q(`INSERT INTO gallery_consent (tenant_id, student_id, decision, text_version, source, evidence, decided_by, decided_at)
+             VALUES ($1,$2,'yes','GAL-1','office','Admission form',$3, now() - interval '60 days')`, [t, saidNo.id, adminU]);
+    const saidNoGuardian = await one(`SELECT sg.guardian_id, g.user_id FROM student_guardian sg JOIN guardian g ON g.id = sg.guardian_id WHERE sg.student_id = $1 AND g.user_id IS NOT NULL LIMIT 1`, [saidNo.id]);
+    await q(`INSERT INTO gallery_consent (tenant_id, student_id, decision, text_version, source, guardian_id, evidence, decided_by, decided_at)
+             VALUES ($1,$2,'no','GAL-1',$3,$4,$5,$6, now() - interval '5 days')`,
+      [t, saidNo.id, saidNoGuardian ? 'portal' : 'office', saidNoGuardian?.guardian_id ?? null, saidNoGuardian ? null : 'Mother phoned the office', saidNoGuardian?.user_id ?? adminU]);
+
+    mkdirSync(join(STORAGE, t), { recursive: true });
+    let pic = 0;
+    const THEMES = {
+      sports: { sky: '#7ec8f2', sky2: '#d9f0fb', ground: '#5fa85a', shirts: ['#d62828', '#1d3557', '#f77f00', '#ffffff'] },
+      fair: { sky: '#f1e3c8', sky2: '#fbf6ec', ground: '#b08968', shirts: ['#2a9d8f', '#264653', '#e76f51', '#8ab17d'] },
+      picnic: { sky: '#90cdf4', sky2: '#e6f6ff', ground: '#6a994e', shirts: ['#bc4749', '#f2e8cf', '#386641', '#577590'] },
+    };
+    const photoFile = async (theme, name, by) => {
+      const buf = scenePng(++pic * 7 + name.length, THEMES[theme]);
+      const id = crypto.randomUUID();
+      writeFileSync(join(STORAGE, t, id), buf);
+      await q(`INSERT INTO stored_file (id, tenant_id, storage_key, file_name, mime_type, size_bytes, sha256, uploaded_by, classification, scan_status)
+               VALUES ($1,$2,$3,$4,'image/png',$5,$6,$7,'confidential','clean')`,
+        [id, t, `${t}/${id}`, name, buf.length, crypto.createHash('sha256').update(buf).digest('hex'), by]);
+      return id;
+    };
+    const album = async (o) => {
+      const id = (await one(`INSERT INTO gallery_album (tenant_id, title, description, event_date, school_wide, status, submitted_by, submitted_at, reviewed_by, reviewed_at, published_at, created_by, owner_staff_id)
+                             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
+        [t, o.title, o.description, o.date, !!o.schoolWide, o.status, o.submittedBy ?? null, o.submittedBy ? new Date(Date.now() - 3 * 86400_000) : null,
+          o.reviewedBy ?? null, o.reviewedBy ? new Date(Date.now() - 2 * 86400_000) : null, o.status === 'published' ? new Date(Date.now() - 2 * 86400_000) : null, o.by, o.staff ?? null])).id;
+      for (const s of o.sections ?? []) await q(`INSERT INTO gallery_album_section (tenant_id, album_id, section_id) VALUES ($1,$2,$3)`, [t, id, s]);
+      for (const [i, ph] of o.photos.entries()) {
+        const fid = await photoFile(o.theme, `${o.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${i + 1}.png`, o.by);
+        const pid = (await one(`INSERT INTO gallery_photo (tenant_id, album_id, file_id, caption, seq, uploaded_by, status) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+          [t, id, fid, ph.caption, i + 1, o.by, ph.status ?? 'active'])).id;
+        for (const sid of ph.tags ?? []) await q(`INSERT INTO gallery_photo_student (tenant_id, photo_id, student_id) VALUES ($1,$2,$3)`, [t, pid, sid]);
+        ph.id = pid;
+      }
+      return id;
+    };
+    const sports = { title: 'Annual Sports Day 2026', description: 'Races, tug of war and the prize ceremony on the main ground.', date: addD(today, -16),
+      schoolWide: true, status: 'published', submittedBy: adminU, reviewedBy: principalU, by: adminU, theme: 'sports', photos: [
+        { caption: 'March past by all houses' },
+        { caption: 'Class 3 sack race', tags: [hamza, c3[0].id] },
+        { caption: 'Tug of war: Red house vs Blue house', tags: [c3[1].id, saidNo.id] },
+        { caption: 'Prize ceremony with the Principal', tags: [c3[4].id] },
+        { caption: 'Parents cheering from the stands' },
+        { caption: 'Relay race finish', tags: [notAsked.id] },
+        { caption: 'Teachers\u2019 race' },
+        { caption: 'Behind the stage', status: 'hidden' },
+      ] };
+    const sportsId = await album(sports);
+    await q(`INSERT INTO gallery_report (tenant_id, photo_id, reason, reported_by) VALUES ($1,$2,$3,$4)`,
+      [t, sports.photos[7].id, 'My son can be seen clearly in the background of this photo and we did not want his picture online.', demoParentUser]);
+    await q(`UPDATE gallery_album SET cover_photo_id = $2 WHERE id = $1`, [sportsId, sports.photos[0].id]);
+    await album({ title: 'Class 3-A Science Fair', description: 'Our volcano, plant and water-cycle models.', date: addD(today, -4), sections: [class3a.id],
+      status: 'submitted', submittedBy: ct3a.user_id, by: ct3a.user_id, staff: ct3a.id, theme: 'fair', photos: [
+        { caption: 'The volcano model', tags: [c3[5].id, c3[6].id] },
+        { caption: 'Explaining the water cycle', tags: [hamza] },
+        { caption: 'Plant growth chart', tags: [saidNo.id] },
+        { caption: 'All the models on display' },
+        { caption: 'Judges visiting the stalls' },
+      ] });
+    await album({ title: 'Class 3-A Picnic at Jallo Park', description: null, date: addD(today, -1), sections: [class3a.id],
+      status: 'draft', by: ct3a.user_id, staff: ct3a.id, theme: 'picnic', photos: [
+        { caption: 'Lunch under the trees', tags: [c3[7].id, c3[8].id] },
+        { caption: 'On the swings' },
+      ] });
   }
 
   // ------------------------------------------------------- Library (SRS 5.14, Release 2)

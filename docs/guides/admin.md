@@ -40,6 +40,12 @@ driver app contract, who sees the location, how long it is kept) and press **Tur
 and the date are kept with the setting and in the audit log. You can turn it off at any time; trackers are
 then refused and families no longer see the bus.
 
+## Photo gallery
+The School Admin can make whole-school albums and approves albums with the Principal (see the Principal
+guide). Before the first album, check the wording under **Photo gallery → Settings** and record the paper
+consent forms collected at admission under **Photo consent** (each answer keeps its evidence and the wording
+version). A published album can be reopened or archived; reported photos stay hidden until someone decides.
+
 ## Security and privacy
 - **Security events**: failed and locked sign-ins, refused requests, blocked uploads, exports, system alerts.
 - **Data retention**: the schedule (SRS 8.5), a **Preview** of what is due, **Legal hold** (stops deletion for a category or one student), and **Export a student's data** for a guardian request or transfer.

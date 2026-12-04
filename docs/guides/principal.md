@@ -39,6 +39,15 @@ Sign in with email, password and the verification code.
 **Library** shows the catalogue, books out and overdue, fines and reports (most borrowed, loans by class).
 The librarian and School Admin issue books and settle fines.
 
+## Photo gallery
+- **Photo gallery → Waiting for approval**: open the album, check the photos and tags, then **Approve and
+  publish** or **Send back** with a note. You cannot approve an album you made yourself. Photos of students
+  without photo consent stay hidden from families automatically; the counts at the top show how many.
+- **Reported photos**: a reported photo is already hidden. **Keep photo** or **Remove photo** with a note for
+  the person who reported it.
+- **Photo consent**: yes / no / not asked by section; record a paper form with **Record answer** and the
+  evidence. **Settings** holds the consent wording; changing it starts a new version (answers keep theirs).
+
 ## Quizzes (view only)
 **Quizzes** shows every teacher's quizzes (drafts, scheduled, open and closed) with results: submissions,
 averages, answers waiting for marking and how each question went. Teachers build, publish and mark them.

@@ -46,6 +46,14 @@ you close the page, so start when you are ready. Answers are saved as you go ("S
 connection drops, open the quiz again and carry on. **Submit** when you are done; when time runs out, the
 answers saved so far are submitted for you.
 
+## Photo gallery
+**Photo gallery** shows photos from school events for your children's classes and the whole school, once the
+school has approved them. At the top, **Photo permission** asks for each child: **Allow** or **Do not allow**
+photos of your child in the portal gallery (only parents, students and staff of the school can see it). You
+can change your answer at any time; "Do not allow" hides your child's photos straight away. If a photo should
+not be there, open it and choose **Report this photo**: it is hidden at once and the school tells you what it
+decided.
+
 ## Students
 Sign in with your own account to see your timetable, diary, results and progress reports, and to join
 online lectures with one tap (choose **Join audio only** on weak mobile data).
