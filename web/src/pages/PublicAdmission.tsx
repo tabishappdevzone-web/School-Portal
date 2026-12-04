@@ -1,6 +1,6 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, qs, uploadFile } from '../api';
+import { api, download, qs, uploadFile } from '../api';
 import { useI18n } from '../i18n';
 import { errorText, Field, fmtDate, fmtDateTime, Icon, Loading, StatusChip, useAsync, useForm } from '../ui';
 
@@ -96,7 +96,7 @@ export function PublicAdmission() {
         <p>{result.studentName} · {result.className} · {result.sessionName}<br /><span className="muted">{fmtDateTime(result.submittedAt)}</span></p>
         <p>We have sent this number by SMS to {v.guardian.mobile}. Keep it to track your application.</p>
         <div className="row" style={{ justifyContent: 'center' }}>
-          <button className="btn" onClick={() => window.print()}><Icon name="i-download" size="sm" /> Print acknowledgement</button>
+          <button className="btn" onClick={() => download(`/admissions/acknowledgement${qs({ school, applicationNo: result.applicationNo, mobile: v.guardian.mobile })}`, `${result.applicationNo}.pdf`, { auth: false }).catch(() => window.print())}><Icon name="i-download" size="sm" /> {t('Download acknowledgement (PDF)')}</button>
           <Link className="btn primary" to={`/admissions/${school}/track`}>{t('Track application')}</Link>
         </div>
       </div></div>
@@ -210,6 +210,7 @@ export function TrackApplication() {
         {res && <div style={{ marginTop: 18 }}>
           <div className="row"><div className="bigno" style={{ fontSize: 20 }}>{res.applicationNo}</div><StatusChip status={res.status} /></div>
           <p>{res.studentFirstName} · {res.className} · {res.sessionName} · submitted {fmtDate(res.submittedAt)}</p>
+          <button className="btn sm" onClick={() => download(`/admissions/acknowledgement${qs({ school, applicationNo: res.applicationNo, mobile })}`, `${res.applicationNo}.pdf`, { auth: false }).catch(x => setErr(errorText(x)))}><Icon name="i-download" size="sm" /> {t('Download acknowledgement (PDF)')}</button>
           {res.testAt && <div className="info"><Icon name="i-calendar" /><span>Entrance test / interview: <b>{fmtDateTime(res.testAt)}</b></span></div>}
           {!['rejected', 'withdrawn', 'waitlisted', 'info_requested'].includes(res.status) && <div className="steps" style={{ marginTop: 12 }}>
             {STEPS.map(s => <span key={s} className={STEPS.indexOf(s) <= STEPS.indexOf(res.status) ? 'on' : ''}>{t(s)}</span>)}</div>}

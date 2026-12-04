@@ -90,6 +90,19 @@ export class AuthController {
     return this.auth.updateProfile(a, b);
   }
 
+  /** FR-AUTH-06: a new mobile replaces the verified one only after its OTP is confirmed. */
+  @Post('me/mobile/request') @HttpCode(200)
+  mobileRequest(@Auth() a: AuthCtx, @Body() body: unknown) {
+    const b = parse(z.object({ mobile: zMobileIn, currentPassword: z.string().max(128).optional() }), body);
+    return this.auth.mobileChangeRequest(a, b);
+  }
+
+  @Post('me/mobile/verify') @HttpCode(200)
+  mobileVerify(@Auth() a: AuthCtx, @Body() body: unknown) {
+    const b = parse(z.object({ mobile: zMobileIn, code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code') }), body);
+    return this.auth.mobileChangeVerify(a, b);
+  }
+
   @Put('me/active-role')
   switchRole(@Auth() a: AuthCtx, @Body() body: unknown) {
     const b = parse(z.object({ role: z.string().min(2), campusId: z.string().uuid().optional() }), body);

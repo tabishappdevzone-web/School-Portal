@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { renderAcknowledgement } from '../records/records.service';
 import { Db, Q } from '../db/db.service';
 import { config } from '../config';
 import { Errors } from '../common/errors';
@@ -184,6 +185,36 @@ export class AdmissionsService {
         applicationNo: a.application_no, status: a.status, submittedAt: a.submitted_at, testAt: a.test_at,
         className: a.class_name, sessionName: a.session_name, studentFirstName: a.first_name, schoolName: t.name,
       };
+    });
+  }
+
+  /** Acknowledgement PDF: the family proves the application with its number + mobile; staff open it by id. */
+  async acknowledgement(f: { tenantCode: string; applicationNo: string; mobile: string; ip: string | null } | { a: AuthCtx; id: string }) {
+    let tenantId: string, schoolCode: string, schoolName: string, profile: any, where: string, params: unknown[];
+    if ('a' in f) {
+      const t = await this.db.tx(f.a.tenantId, q => q.one('SELECT code, name, settings FROM tenant WHERE id = $1', [f.a.tenantId]));
+      tenantId = f.a.tenantId; schoolCode = t.code; schoolName = t.name; profile = t.settings?.profile;
+      where = 'a.id = $1'; params = [f.id];
+    } else {
+      await rateLimit(`track:${f.ip}`, 20, 600);
+      const t = await this.tenantByCode(f.tenantCode);
+      tenantId = t.id; schoolCode = t.code; schoolName = t.name; profile = t.settings?.profile;
+      where = 'upper(a.application_no) = upper($1) AND a.guardian_mobile = $2'; params = [f.applicationNo.trim(), f.mobile];
+    }
+    const x = await this.db.tx(tenantId, async q => {
+      const r = await q.one(
+        `SELECT a.id, a.application_no, a.status, a.submitted_at, a.guardian_mobile, a.form_data, c.name AS class_name, cp.name AS campus_name, s.name AS session_name
+           FROM admission_application a JOIN school_class c ON c.id = a.class_id JOIN campus cp ON cp.id = c.campus_id
+           JOIN academic_session s ON s.id = a.session_id WHERE ${where}`, params);
+      if (!r) throw Errors.notFound('No application matches this number and mobile. Application');
+      const docs = await q.many<{ doc_type: string }>('SELECT doc_type FROM application_document WHERE application_id = $1', [r.id]);
+      return { r, docs: docs.map(d => d.doc_type) };
+    });
+    return renderAcknowledgement({
+      schoolName, profile, schoolCode, applicationNo: x.r.application_no, submittedAt: x.r.submitted_at, status: x.r.status,
+      studentName: x.r.form_data?.student?.fullName ?? '—', dateOfBirth: x.r.form_data?.student?.dateOfBirth ?? null,
+      className: x.r.class_name, campusName: x.r.campus_name, sessionName: x.r.session_name,
+      guardianName: x.r.form_data?.guardian?.fullName ?? '—', guardianMobile: x.r.guardian_mobile, documents: x.docs,
     });
   }
 

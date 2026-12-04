@@ -65,6 +65,9 @@ test('failed sign-ins, lockouts and forbidden requests become security events (N
   for (let i = 0; i < 5; i++) await api('POST', '/auth/sign-in', { body: { tenantCode: 'bfschool', identifier: 'admissions@brightfuture.edu.pk', password: 'wrong-password' } });
   const locked = await api('POST', '/auth/sign-in', { body: { tenantCode: 'bfschool', identifier: 'admissions@brightfuture.edu.pk', password: 'Portal@2026' } });
   assert.equal(locked.data.code, 'ACCOUNT_LOCKED', 'locked after 5 failures');
+  // Unlock again so later test files can sign in as the receptionist.
+  const recep = (await api('GET', '/users?q=admissions@brightfuture', tok(admin))).data.data[0];
+  assert.equal((await api('POST', `/users/${recep.id}/unlock`, tok(admin))).status < 300, true, 'admin unlocks the account');
   await api('POST', '/auth/sign-in', { body: { tenantCode: 'bfschool', identifier: 'nobody@nowhere.pk', password: 'x' } });
   assert.equal((await api('GET', '/fees/reconciliation', tok(teacher))).status, 403);
   await new Promise(r => setTimeout(r, 300));     // security events are written asynchronously

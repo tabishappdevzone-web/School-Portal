@@ -20,6 +20,9 @@
 | Book a meeting with the Principal | **Appointments** (web) |
 | Message my child's teacher | **Messages** |
 | Stop or start WhatsApp messages | Reply **STOP / بند** or **START / شروع** to the school's WhatsApp number, or **My account** |
+| Change my registered mobile number | **My account → Mobile number** (web): your password, then the code sent to the new number |
+| Correct my child's name, date of birth or my contact details | Open the child's profile → **Request a correction**, or **My account → Correct a detail**; attach a photo of the B-form if you can. The office approves it |
+| Download the admission acknowledgement | On the form's success screen, or **Track application** → **Download acknowledgement (PDF)** |
 | Mute homework/diary/lecture notifications | **Settings → Notifications** (attendance, fee, result and safety messages cannot be muted) |
 
 ## Students

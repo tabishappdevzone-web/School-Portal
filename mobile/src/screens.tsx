@@ -1,49 +1,167 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, Switch, Text, View, Platform } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
-import { addDays, api, ApiError, cachedGet, DEFAULT_SCHOOL, errorText, fmtDate, fmtTime, localToday, OfflineError, outbox, OutboxItem, qs, rs, WEB_URL } from './core';
-import { Button, C, Card, ChildPicker, Chip, Empty, ErrorBox, H, Input, Loading, OfflineNote, Row, Screen, studentFor, SUPPORTED_ROLES, T, useApp, useLoad } from './ui';
+import { addDays, api, ApiError, cachedGet, DEFAULT_SCHOOL, errorText, lastSchool, request, fmtDate, fmtTime, localToday, OfflineError, outbox, OutboxItem, qs, rs, WEB_URL } from './core';
+import { Button, C, Card, ChildPicker, Chip, Empty, ErrorBox, H, Input, Loading, OfflineNote, Row, s, Screen, studentFor, SUPPORTED_ROLES, T, useApp, useLoad } from './ui';
 
 const ROLE_LABEL: Record<string, string> = { parent: 'Parent', student: 'Student', teacher: 'Teacher', school_admin: 'School Admin', principal: 'Principal', accountant: 'Accountant' };
 
 // =============================================================== sign in
+const ROLE_TILES: { key: string; label: string; icon: string; hint: string }[] = [
+  { key: 'parent', label: 'Parent', icon: '👪', hint: 'Use the mobile number or email the school has for you.' },
+  { key: 'student', label: 'Student', icon: '🎒', hint: 'Use the login your school gave you.' },
+  { key: 'teacher', label: 'Teacher', icon: '📚', hint: 'Mark attendance, post diary and run lectures from your phone.' },
+  { key: 'staff', label: 'Admin / Staff', icon: '🏫', hint: 'School Admin, Principal and Accountant work in the web portal.' },
+];
+
+/** FR-AUTH: sign-in in the portal's design: role tiles, school-code check, remember device, MFA step. */
 export function SignInScreen() {
   const app = useApp();
+  const [role, setRole] = useState('parent');
   const [school, setSchool] = useState(DEFAULT_SCHOOL);
+  const [schoolState, setSchoolState] = useState<{ status: 'idle' | 'checking' | 'ok' | 'bad'; name?: string }>({ status: 'idle' });
   const [id, setId] = useState('');
   const [pw, setPw] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [mfa, setMfa] = useState<{ challengeId: string; devCode?: string } | null>(null);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const tile = ROLE_TILES.find(r => r.key === role)!;
+
+  // Fill in the school this device used last time.
+  useEffect(() => { if (!DEFAULT_SCHOOL) lastSchool.get().then(c => { if (c) setSchool((v: string) => v || c); }); }, []);
+  // Confirm the school code as it is typed (public endpoint, rate-limited on the server).
+  useEffect(() => {
+    const c = school.trim().toLowerCase();
+    if (!/^[a-z0-9-]{3,32}$/.test(c)) { setSchoolState({ status: 'idle' }); return; }
+    setSchoolState({ status: 'checking' });
+    let live = true;
+    const h = setTimeout(() => {
+      request<{ name: string }>('GET', `/public/schools/${c}`, { auth: false })
+        .then(r => live && setSchoolState({ status: 'ok', name: r.name }))
+        .catch(e => live && setSchoolState(e instanceof ApiError ? { status: 'bad' } : { status: 'idle' }));
+    }, 400);
+    return () => { live = false; clearTimeout(h); };
+  }, [school]);
+
+  const opts = { remember, role: role === 'staff' ? undefined : role };
   const go = async () => {
     setBusy(true); setErr(null);
     try {
-      if (mfa) await app.verifyMfa(school.trim(), mfa.challengeId, code.trim());
-      else { const r = await app.signIn(school.trim(), id.trim(), pw); if (r?.challengeId) { setMfa({ challengeId: r.challengeId, devCode: r.devCode }); if (r.devCode) setCode(r.devCode); } }
+      if (mfa) await app.verifyMfa(school.trim().toLowerCase(), mfa.challengeId, code.trim(), opts);
+      else {
+        const r = await app.signIn(school.trim().toLowerCase(), id.trim(), pw, opts);
+        if (r?.challengeId) { setMfa({ challengeId: r.challengeId, devCode: r.devCode }); if (r.devCode) setCode(r.devCode); }
+      }
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
+  const canGo = mfa ? code.trim().length === 6 : !!school && !!id && !!pw && schoolState.status !== 'bad';
+
   return (
-    <Screen title="School Portal">
-      <Card style={{ gap: 12 }}>
-        <T bold>{app.t('Sign in')}</T>
-        {!mfa ? <>
-          <Input label={app.t('School code')} value={school} onChangeText={setSchool} autoCapitalize="none" placeholder="e.g. bfschool" />
-          <Input label={app.t('Email or mobile')} value={id} onChangeText={setId} autoCapitalize="none" keyboardType="email-address" textContentType="username" />
-          <Input label={app.t('Password')} value={pw} onChangeText={setPw} secureTextEntry textContentType="password" onSubmitEditing={go} />
-        </> : <>
-          <T muted small>Enter the code sent to your phone.{mfa.devCode ? ' (Development: the code is filled in.)' : ''}</T>
-          <Input label={app.t('Verification code')} value={code} onChangeText={setCode} keyboardType="number-pad" textContentType="oneTimeCode" maxLength={6} />
-        </>}
-        {err && <T color={C.bad} small>{err}</T>}
-        <Button title={busy ? '…' : mfa ? 'Verify' : app.t('Sign in')} disabled={busy || (!mfa && (!school || !id || !pw))} onPress={go} />
-        {mfa && <Button kind="plain" title={app.t('Back')} onPress={() => { setMfa(null); setCode(''); }} />}
-      </Card>
-      <T muted small>For parents, students and teachers. School Admin, Principal and Accountant work in the web portal.</T>
-      <Row><Button small kind="plain" title={app.lang === 'en' ? 'اردو' : 'English'} onPress={() => app.setLang(app.lang === 'en' ? 'ur' : 'en')} /></Row>
-    </Screen>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
+        <View style={ls.hero}>
+          <View style={[ls.blob, { width: 180, height: 180, top: -60, right: -50 }]} />
+          <View style={[ls.blob, { width: 110, height: 110, bottom: 10, left: -40 }]} />
+          <View style={ls.topRow}>
+            <View style={ls.brandRow}>
+              <View style={ls.logo}><Text style={{ fontSize: 18 }}>🎓</Text></View>
+              <Text style={ls.brand}>School Portal</Text>
+            </View>
+            <Pressable onPress={() => app.setLang(app.lang === 'en' ? 'ur' : 'en')} accessibilityRole="button" accessibilityLabel={app.t('Language')} style={ls.langBtn}>
+              <Text style={{ color: '#fff', fontWeight: '600' }}>{app.lang === 'en' ? 'اردو' : 'English'}</Text>
+            </Pressable>
+          </View>
+          <Text style={ls.heroTitle} accessibilityRole="header">{schoolState.status === 'ok' ? schoolState.name : app.t('Your school in your pocket')}</Text>
+          <Text style={ls.heroSub}>{app.t('Attendance · Diary · Fees · Results')}</Text>
+        </View>
+
+        <View style={ls.card}>
+          {!mfa ? <>
+            <Text style={ls.title}>{app.t('Sign in')}</Text>
+            <Text style={{ color: C.text2, fontSize: 13 }}>{app.t('Choose how you use the portal')}</Text>
+            <View style={ls.tiles} accessibilityRole="radiogroup">
+              {ROLE_TILES.map(r => {
+                const on = r.key === role;
+                return <Pressable key={r.key} onPress={() => setRole(r.key)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={app.t(r.label)}
+                  style={[ls.tile, on && ls.tileOn]}>
+                  <Text style={{ fontSize: 22 }}>{r.icon}</Text>
+                  <Text style={[ls.tileText, on && { color: C.brand }]} numberOfLines={1}>{app.t(r.label)}</Text>
+                </Pressable>;
+              })}
+            </View>
+
+            <View style={{ gap: 4 }}>
+              <Input label={app.t('School code')} value={school} onChangeText={setSchool} autoCapitalize="none" autoCorrect={false} placeholder="e.g. bfschool"
+                error={schoolState.status === 'bad' ? app.t('School code not found') : undefined} />
+              {schoolState.status === 'checking' && <Text style={{ color: C.text2, fontSize: 12 }}>{app.t('Checking…')}</Text>}
+              {schoolState.status === 'ok' && <Text style={{ color: C.ok, fontSize: 12, fontWeight: '600' }}>✓ {schoolState.name}</Text>}
+            </View>
+            <Input label={app.t('Email or mobile')} value={id} onChangeText={setId} autoCapitalize="none" autoCorrect={false}
+              keyboardType={role === 'parent' ? 'default' : 'email-address'} textContentType="username"
+              placeholder={role === 'parent' ? '03XX XXXXXXX' : 'name@school.edu.pk'} />
+            <View style={{ gap: 4 }}>
+              <Text style={{ color: C.text2, fontSize: 13 }}>{app.t('Password')}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <TextInput value={pw} onChangeText={setPw} secureTextEntry={!showPw} textContentType="password" onSubmitEditing={() => canGo && go()}
+                  accessibilityLabel={app.t('Password')} placeholder={app.t('Enter your password')} placeholderTextColor="#98A2B3" style={[s.input, { flex: 1, paddingRight: 64 }]} />
+                <Pressable onPress={() => setShowPw(v => !v)} accessibilityRole="button" accessibilityLabel={showPw ? app.t('Hide password') : app.t('Show password')} style={ls.showBtn}>
+                  <Text style={{ color: C.brand, fontWeight: '600', fontSize: 13 }}>{showPw ? app.t('Hide') : app.t('Show')}</Text>
+                </Pressable>
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Pressable onPress={() => setRemember(v => !v)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }} accessibilityRole="switch" accessibilityState={{ checked: remember }}>
+                <Switch value={remember} onValueChange={setRemember} trackColor={{ true: C.brand, false: C.border }} thumbColor="#fff" />
+                <Text style={{ color: C.text, fontSize: 13, flexShrink: 1 }}>{app.t('Remember this device')}</Text>
+              </Pressable>
+              <Pressable onPress={() => WebBrowser.openBrowserAsync(`${WEB_URL}/sign-in`)} accessibilityRole="link">
+                <Text style={{ color: C.brand, fontSize: 13, fontWeight: '600' }}>{app.t('Forgot password?')}</Text>
+              </Pressable>
+            </View>
+            <Text style={{ color: C.text2, fontSize: 12 }}>{app.t(tile.hint)}</Text>
+          </> : <>
+            <Text style={ls.title}>{app.t('Two-step verification')}</Text>
+            <T muted small>{app.t('Enter the code sent to your phone.')}{mfa.devCode ? ' (Development: the code is filled in.)' : ''}</T>
+            <Input label={app.t('Verification code')} value={code} onChangeText={setCode} keyboardType="number-pad" textContentType="oneTimeCode" maxLength={6} />
+          </>}
+          {err && <View style={ls.err} accessibilityLiveRegion="polite"><Text style={{ color: C.bad, fontSize: 13 }}>{err}</Text></View>}
+          <Pressable onPress={go} disabled={busy || !canGo} accessibilityRole="button" accessibilityState={{ disabled: busy || !canGo }}
+            style={[ls.go, (busy || !canGo) && { opacity: 0.5 }]}>
+            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16 }}>{busy ? '…' : mfa ? app.t('Verify') : app.t('Sign in')}</Text>
+          </Pressable>
+          {mfa && <Button kind="plain" title={app.t('Back')} onPress={() => { setMfa(null); setCode(''); }} />}
+          {role === 'staff' && !mfa && <Button kind="plain" title={app.t('Open the web portal')} onPress={() => WebBrowser.openBrowserAsync(WEB_URL)} />}
+        </View>
+        <Text style={{ color: C.text2, fontSize: 12, textAlign: 'center', marginTop: 14 }}>{app.t('Your sign-in is protected. Never share your password or codes.')}</Text>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
+
+const ls = StyleSheet.create({
+  hero: { backgroundColor: C.brand, paddingTop: 18, paddingHorizontal: 20, paddingBottom: 64, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, overflow: 'hidden' },
+  blob: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.08)' },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  logo: { width: 34, height: 34, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  brand: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  langBtn: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  heroTitle: { color: '#fff', fontSize: 24, fontWeight: '800', marginTop: 26 },
+  heroSub: { color: 'rgba(255,255,255,0.85)', fontSize: 14, marginTop: 4 },
+  card: { backgroundColor: C.card, marginHorizontal: 16, marginTop: -40, borderRadius: 18, padding: 18, gap: 12, borderWidth: 1, borderColor: C.border,
+    shadowColor: '#0B2A2A', shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  title: { fontSize: 22, fontWeight: '800', color: C.text },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { flexBasis: '47%', flexGrow: 1, borderWidth: 1.5, borderColor: C.border, borderRadius: 12, paddingVertical: 10, alignItems: 'center', gap: 2, backgroundColor: '#fff' },
+  tileOn: { borderColor: C.brand, backgroundColor: C.brandSoft },
+  tileText: { fontSize: 13, fontWeight: '600', color: C.text },
+  showBtn: { position: 'absolute', right: 4, paddingHorizontal: 10, paddingVertical: 8 },
+  err: { backgroundColor: C.badSoft, borderRadius: 10, padding: 10 },
+  go: { backgroundColor: C.brand, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
+});
 
 export function UnsupportedRole() {
   const { me, signOut } = useApp();

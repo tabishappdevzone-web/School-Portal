@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { useI18n } from '../i18n';
+import { MobileChangeCard, MyCorrectionsCard } from './Records';
 import { Card, ErrorBox, Field, fmtDateTime, Icon, Loading, PageHead, roleLabel, StatusChip, useAsync, useForm, useToast, errorText } from '../ui';
 
 export default function Account() {
@@ -27,6 +28,8 @@ export default function Account() {
               await api.patch('/me', { preferredLanguage: l }); refreshMe();
             }}><option value="en">English</option><option value="ur">اردو (Urdu)</option></select></Field>
         </Card>
+
+        <MobileChangeCard />
 
         <Card title="Password">
           <div className="form-grid">
@@ -73,6 +76,8 @@ export default function Account() {
               <button className="btn sm" onClick={async () => { await api.put('/guardians/me/consents', { channel: ch, status: on ? 'opted_out' : 'opted_in', consentTextVersion: 'consent-v1-2026-12' }); consents.reload(); }}>{on ? 'Opt out' : 'Opt in'}</button></div>;
           })}
         </Card>}
+
+        {(me!.guardianId || me!.studentId) && <MyCorrectionsCard />}
 
         <NotificationPrefs />
       </div>

@@ -16,6 +16,12 @@ Turn on an authenticator app under **My account → Two-step verification**.
 - **Roles** → custom roles can never have more rights than you.
 - A person with two roles (e.g. teacher and parent) switches role from the profile menu.
 
+## Students: records, certificates and ID cards
+- **Correction requests** (People): families ask for corrections; approve or reject (a reason is required to reject). The old value is kept in the audit log.
+- **ID cards**: Students → choose a section → **ID cards** (PDF, 10 per A4 page), or one card from a student's **Certificates** tab. The QR code opens the student only for signed-in staff.
+- **Certificates**: a student's **Certificates** tab → **Issue certificate** (bonafide or character for current students; School Leaving Certificate after withdrawal). Reprints say "DUPLICATE COPY". Wording and signatories: **Administration → Certificates**.
+- **Leaving certificate and fees**: blocked while fees are outstanding; the Principal or School Admin can record a waiver reason, which is printed on the certificate and logged.
+
 ## Daily oversight
 - **Dashboard**: today's attendance %, sections not marked, absent teachers and periods needing cover, pending leave/corrections/appointments/complaints, fee collection, results on hold.
 - **Substitutions**: approve suggested substitutes (or "Approve all suggested").

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, openFile, qs } from '../api';
+import { api, download, openFile, qs } from '../api';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
 import { useClasses, useSections } from '../lookups';
 import {
-  Card, Empty, ErrorBox, Field, fmtDate, fmtDateTime, Icon, Loading, Modal, PageHead, StatusChip, Tabs, useAsync, useForm, usePaged, useToast,
+  Card, Empty, ErrorBox, Field, fmtDate, fmtDateTime, Icon, Loading, Modal, PageHead, StatusChip, Tabs, useAsync, useForm, usePaged, useToast, errorText,
 } from '../ui';
 
 const OPEN = 'submitted,under_review,info_requested,test_scheduled,waitlisted';
@@ -161,6 +161,7 @@ export function ApplicationDetail() {
       <PageHead title={fd.student.fullName} crumbs={<Link to="/admissions">{t('Admissions')}</Link>}
         sub={<>{a.applicationNo} · {a.className} ({a.campusName}) · {a.sessionName} · <StatusChip status={a.status} /></>}
         actions={<>{actions.map(x => <button key={x.decision} className={`btn ${x.cls ?? ''}`} onClick={() => setAction(x)}>{x.label}</button>)}
+          <button className="btn" onClick={() => download(`/admissions/applications/${a.id}/acknowledgement`, `${a.applicationNo}.pdf`).catch(e => toast(errorText(e), 'bad'))}><Icon name="i-download" size="sm" /> {t('Acknowledgement')}</button>
           {a.studentId && <Link className="btn primary" to={`/students/${a.studentId}`}>Open student record</Link>}</>} />
       {a.possibleDuplicate && <div className="info warn" style={{ marginBottom: 12 }}><Icon name="i-alert" />
         <span>Possible duplicate of {a.duplicates.map((d: any) => <Link key={d.id} to={`/admissions/applications/${d.id}`} style={{ marginInlineEnd: 8 }}>{d.applicationNo} ({d.status})</Link>)}— review before deciding. Duplicates are never merged automatically.</span></div>}

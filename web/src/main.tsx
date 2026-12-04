@@ -17,6 +17,7 @@ import { UsersList, UserDetail, RolesPage } from './pages/Users';
 import Setup from './pages/Setup';
 import { ImportPage, PromotionPage, AuditPage, OutboxPage } from './pages/Tools';
 import Account from './pages/Account';
+import { CertificateSettingsPage, CorrectionsPage, IdScanPage } from './pages/Records';
 import Platform from './pages/Platform';
 import { TimetableEditor, TimetablePage } from './pages/Timetable';
 import { AttendancePage } from './pages/Attendance';
@@ -75,6 +76,9 @@ function App() {
         <Route path="audit" element={<AuditPage />} />
         <Route path="outbox" element={<OutboxPage />} />
         <Route path="account" element={<Account />} />
+        <Route path="corrections" element={<CorrectionsPage />} />
+        <Route path="certificates/settings" element={<CertificateSettingsPage />} />
+        <Route path="id/:token" element={<IdScanPage />} />
         <Route path="platform/schools" element={<Platform />} />
         <Route path="timetable" element={<TimetablePage />} />
         <Route path="timetable/edit" element={<TimetableEditor />} />

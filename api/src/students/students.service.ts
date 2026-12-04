@@ -167,8 +167,10 @@ export class StudentsService {
       const s = await q.one(
         `SELECT id, gr_no AS "grNo", full_name AS "fullName", date_of_birth AS "dateOfBirth", gender, status, left_on AS "leftOn",
                 photo_file_id AS "photoFileId", address, previous_school AS "previousSchool", emergency_contacts AS "emergencyContacts",
-                bform_no, medical_notes, user_id AS "userId", created_at AS "createdAt"
+                bform_no, medical_notes, user_id AS "userId", created_at AS "createdAt", card_token AS "cardToken"
            FROM student WHERE id = $1`, [id]);
+      // The ID-card QR identifier is for staff who print or scan cards.
+      if (!a.perms['certificates.issue'] && !a.perms['students.manage']) delete s.cardToken;
       const bform = decrypt(s.bform_no);
       const medical = decrypt(s.medical_notes);
       delete s.bform_no; delete s.medical_notes;
@@ -316,7 +318,8 @@ export class StudentsService {
       const s = await q.one('SELECT status, user_id FROM student WHERE id = $1 FOR UPDATE', [id]);
       if (!s) throw Errors.notFound('Student');
       if (s.status !== 'active') throw Errors.conflict(`The student is already ${s.status}.`);
-      // FR-STU-09: the School Leaving Certificate is blocked until dues are cleared — fee records arrive in Phase 3.
+      // FR-STU-09: withdrawal itself is allowed; the School Leaving Certificate is blocked until dues are cleared
+      // or waived (records.service issue). The withdrawal screen shows the clearance status first.
       await q.exec(`UPDATE enrolment SET status = 'withdrawn', valid_to = GREATEST(valid_from, $2::date), change_reason = $3 WHERE student_id = $1 AND status = 'active'`,
         [id, b.leftOn, `withdrawn: ${b.reason}`]);
       await q.exec(`UPDATE student SET status = 'withdrawn', left_on = $2, updated_at = now() WHERE id = $1`, [id, b.leftOn]);

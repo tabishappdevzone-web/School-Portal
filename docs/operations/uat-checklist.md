@@ -48,6 +48,13 @@ Legend for tests: `e2e` = Phase 1 file, `p2`…`p5` = phase files in `api/test/`
 | AC-37 | Paused template / failed WhatsApp → one SMS + Admin alert | p4 providers test (template paused alert), fallback test | Pause a template in the BSP sandbox | ☐ |
 | AC-38 | Log shows attempts with provider ID, status changes, error code | p4 fallback test (provider id, status, pricing, error) | Admin opens Delivery log | ☐ |
 
+| AC-39 | Mobile number changes only after the OTP sent to the new number | records test "changing the registered mobile…" | Guardian changes number on the web | ☐ |
+| AC-40 | Guardian correction request → office approves → record updated, old value kept | records test "guardian correction requests…" | Parent requests a DOB correction with a B-form photo | ☐ |
+| AC-41 | School Leaving Certificate blocked by fee dues unless waived by Principal/Admin | records test "certificates: … leaving certificate needs cleared dues…" | Withdraw a student with dues; try to issue | ☐ |
+| AC-42 | ID cards print for a section with working QR | records test "ID cards: section PDF…" | Print a section, scan a card with a phone | ☐ |
+| AC-43 | Admission acknowledgement PDF from the form and from Track application | records test "admission acknowledgement PDF…" | Submit an online application and download | ☐ |
+| AC-44 | Whole interface readable in Urdu (RTL) | browser check in Urdu mode | Switch to اردو and walk through each role | ☐ |
+
 **Phase 5 additions verified automatically:** security headers and error contract, malware scanning,
 security events, health/readiness/metrics, retention with legal holds, student data export, production
 start-up checks, key-versioned encryption, opening-balance import.

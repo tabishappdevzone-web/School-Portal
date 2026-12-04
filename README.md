@@ -259,15 +259,24 @@ npm run rotate-keys -- --dry-run
 - **Live payment credentials**: Stripe and the local gateway are implemented but
   need the school's merchant keys (Fee setup → Online payment provider); the
   local gateway's exact field names are confirmed at onboarding (OD-01).
-- **PDFs** (admission acknowledgement, ID cards, certificates): the acknowledgement
-  is printable from the browser for now.
-- **Leaving-certificate fee clearance** (FR-STU-09) can now use the fee balance;
-  the certificate itself is not built yet.
-- **Mobile number change with OTP** (FR-AUTH-06) and guardian correction requests (FR-STU-06).
-- **Urdu**: RTL layout, navigation, sign-in and common labels are translated;
-  page body text is still English and needs a full translation pass.
+- **Urdu for school-entered content and server messages**: the whole interface is in Urdu
+  (`web/src/i18n-ur.ts`), but notices, diary text and in-app notification text stay in the
+  language they were written in. WhatsApp/SMS templates already have Urdu versions.
 - **Release 2 / optional** (SRS 15): library, transport/GPS, quizzes, photo gallery,
   advanced PTM, payroll/inventory.
+
+### Added in 1.1
+
+| Area | What it does |
+|---|---|
+| Admission acknowledgement (FR-ADM) | PDF with application number, details, documents and next steps; downloadable by the office, from the online form's success screen and from Track application (school code + application no. + mobile) |
+| Student ID cards (FR-STU-04) | CR80 cards, 10 per A4, photo or initials, QR code; print one student or a whole section; the QR opens the student in the portal for authorised staff only (`/id/<token>`) |
+| Certificates (FR-STU-05) | Bonafide, character and School Leaving Certificate; serial numbers per year (`SLC-2026-0001`), editable wording and signatories (Administration → Certificates), "DUPLICATE COPY" on reprints, cancellation kept on record |
+| SLC fee clearance (FR-STU-09) | The leaving certificate is blocked while fees are outstanding unless the Principal or School Admin records a waiver reason (shown on the certificate and in the audit log) |
+| Mobile number change (FR-AUTH-06) | My account → Mobile number: current password, then an OTP to the new number; the guardian record follows; security event logged |
+| Correction requests (FR-STU-06) | Guardians and students ask for a correction (name, date of birth, gender, guardian email/WhatsApp) with optional proof; the office approves or rejects in People → Correction requests; old and new values kept |
+| Mobile sign-in | New design matching the web: role tiles, live school-code check, show password, "remember this device" (off = session ends when the app closes) |
+| Urdu | Full interface translation (about 1,600 strings) applied in Urdu mode, including status labels and notification settings |
 
 ## Production notes
 

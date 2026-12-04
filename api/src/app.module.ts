@@ -52,18 +52,20 @@ import { OpsService } from './ops/ops.service';
 import { OpsController } from './ops/ops.controller';
 import { RetentionService } from './retention/retention.service';
 import { RetentionController } from './retention/retention.controller';
+import { RecordsService } from './records/records.service';
+import { RecordsController } from './records/records.controller';
 
 @Module({
   controllers: [
     HealthController, AuthController, SetupController, UsersController, FilesController, StaffController,
     StudentsController, AdmissionsController, DashboardController, PlatformController, ImportsController, AuditController,
     NotificationsController, TimetableController, AttendanceController, DiaryController, CommunicationController, FeesController, ResultsController,
-    IntegrationsController, LecturesController, ProgressController, OpsController, RetentionController,
+    IntegrationsController, LecturesController, ProgressController, OpsController, RetentionController, RecordsController,
   ],
   providers: [
     Db, MessagingService, AuthService, SetupService, UsersService, FilesService, StaffService, StudentsService, AdmissionsService,
     NotificationsService, TimetableService, SubstitutionsService, AttendanceService, LeaveService, DiaryService, PlannerService,
-    NoticesService, MeetingsService, MessagesService, SchedulerService, FeesService, ResultsService, IntegrationsService, LecturesService, ProgressService, OpsService, RetentionService,
+    NoticesService, MeetingsService, MessagesService, SchedulerService, FeesService, ResultsService, IntegrationsService, LecturesService, ProgressService, OpsService, RetentionService, RecordsService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
 })

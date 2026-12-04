@@ -104,7 +104,7 @@ export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => v
 }
 
 const CHIP: Record<string, string> = {
-  active: 'ok', approved: 'ok', clean: 'ok', opted_in: 'ok',
+  active: 'ok', approved: 'ok', clean: 'ok', opted_in: 'ok', issued: 'ok', cancelled: 'bad', pending: 'warn',
   rejected: 'bad', deactivated: 'bad', suspended: 'bad', withdrawn: 'bad', left: 'bad', opted_out: 'bad', revoked: 'bad',
   submitted: '', under_review: '', info_requested: 'warn', test_scheduled: '', waitlisted: 'warn', invited: 'warn', on_leave: 'warn',
   graduated: 'neutral', transferred: 'neutral', promoted: 'neutral',

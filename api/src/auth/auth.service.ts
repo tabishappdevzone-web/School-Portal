@@ -345,6 +345,50 @@ export class AuthService {
     return this.me(a);
   }
 
+  // ------------------------------------------------ mobile change (FR-AUTH-06)
+  /** Step 1: confirm the password, then send a code to the NEW number. The old number stays in use until verified. */
+  async mobileChangeRequest(a: AuthCtx, body: { mobile: string; currentPassword?: string }) {
+    await rateLimit(`mobile-change:${a.userId}`, 5, 15 * 60);
+    const devCode = await this.db.tx(a.tenantId, async q => {
+      const u = await q.one('SELECT mobile, password_hash FROM app_user WHERE id = $1', [a.userId]);
+      if (u.password_hash && !(await bcrypt.compare(body.currentPassword ?? '', u.password_hash))) {
+        throw Errors.field('currentPassword', 'Current password is incorrect');
+      }
+      if (u.mobile === body.mobile) throw Errors.field('mobile', 'This is already your registered mobile number');
+      if (await q.one('SELECT 1 FROM app_user WHERE mobile = $1 AND id <> $2', [body.mobile, a.userId])) {
+        throw Errors.field('mobile', 'This mobile number is already used by another account');
+      }
+      const code = await this.createOtp(q, a.tenantId, body.mobile, 'mobile_change', 'sms');
+      await audit(q, { tenantId: a.tenantId, userId: a.userId, ip: a.ip, requestId: a.requestId },
+        'auth.mobile_change_requested', 'app_user', a.userId, undefined, { mobile: body.mobile });
+      return code;
+    });
+    return config.devExposeCodes ? { sent: true, devCode } : { sent: true };
+  }
+
+  /** Step 2: the code proves possession of the new number; only then does it replace the verified one. */
+  async mobileChangeVerify(a: AuthCtx, body: { mobile: string; code: string }) {
+    const result = await this.db.tx(a.tenantId, async q => {
+      const ok = await this.consumeOtp(q, body.mobile, 'mobile_change', body.code);
+      if (!ok) return { __error: Errors.field('code', 'The code is incorrect.') } as any;
+      const u = await q.one('SELECT mobile FROM app_user WHERE id = $1 FOR UPDATE', [a.userId]);
+      if (await q.one('SELECT 1 FROM app_user WHERE mobile = $1 AND id <> $2', [body.mobile, a.userId])) {
+        throw Errors.field('mobile', 'This mobile number is already used by another account');
+      }
+      await q.exec('UPDATE app_user SET mobile = $2, updated_at = now() WHERE id = $1', [a.userId, body.mobile]);
+      // A guardian's contact number follows the account (WhatsApp number too, when it was the same number).
+      await q.exec(`UPDATE guardian SET whatsapp_no = CASE WHEN whatsapp_no = mobile THEN $2 ELSE whatsapp_no END,
+                           mobile = $2, updated_at = now() WHERE user_id = $1`, [a.userId, body.mobile]);
+      await audit(q, { tenantId: a.tenantId, userId: a.userId, ip: a.ip, requestId: a.requestId },
+        'user.mobile_changed', 'app_user', a.userId, { mobile: u.mobile }, { mobile: body.mobile, verifiedBy: 'otp' });
+      return { mobile: body.mobile };
+    });
+    if ((result as any).__error) throw (result as any).__error;
+    securityEvent({ tenantId: a.tenantId, userId: a.userId, kind: 'mobile_changed', ip: a.ip, requestId: a.requestId,
+      detail: { to: `${body.mobile.slice(0, 5)}*****${body.mobile.slice(-2)}` } });
+    return this.me(a);
+  }
+
   async changePassword(a: AuthCtx, current: string, next: string) {
     await this.db.tx(a.tenantId, async q => {
       const u = await q.one('SELECT password_hash FROM app_user WHERE id = $1', [a.userId]);

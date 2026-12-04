@@ -1,4 +1,5 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { UR_TEXT } from './i18n-ur';
 
 // English and Urdu at launch, Urdu in RTL (SRS 2.2, 7.1). Keys fall back to English.
 const ur: Record<string, string> = {
@@ -56,6 +57,80 @@ const ur: Record<string, string> = {
   Meetings: 'ملاقاتیں', Appointments: 'وقت کی بکنگ', Messages: 'پیغامات', Complaints: 'شکایات', 'Timetable editor': 'ٹائم ٹیبل ترتیب',
 };
 
+const dict: Record<string, string> = { ...UR_TEXT, ...ur };
+const URDU = /[؀-ۿ]/;
+
+/** Urdu for one piece of page text, keeping its surrounding spaces; null when there is none. */
+function urduFor(text: string): string | null {
+  const key = text.trim();
+  if (!key || URDU.test(key) || !/[A-Za-z]/.test(key)) return null;
+  let v = dict[key];
+  if (!v) { const m = key.match(/^(.*?)([:：.…?]+)$/); if (m && dict[m[1]]) v = dict[m[1]] + (m[2] === '.' ? '۔' : m[2] === '?' ? '؟' : m[2]); }
+  // "Assalam-o-Alaikum, Ayesha" / "Teacher: Faisal" — a known lead-in followed by a name or value
+  if (!v) { const m = key.match(/^(.+?[,:])\s(.+)$/); if (m && dict[m[1]]) v = `${dict[m[1]]} ${m[2]}`; }
+  // "School Admin · Session 2026-27" — translate the parts that are known
+  if (!v && key.includes(' · ')) {
+    const parts = key.split(' · ');
+    const done = parts.map(p => dict[p] ?? p);
+    if (done.some((p, i) => p !== parts[i])) v = done.join(' · ');
+  }
+  return v ? text.replace(key, v) : null;
+}
+
+const ATTRS = ['placeholder', 'title', 'aria-label'];
+const SKIP = 'script, style, textarea, code, pre, [contenteditable="true"], [data-no-translate], [translate="no"]';
+
+/**
+ * Urdu mode for text written directly in page code: translates rendered text nodes and the placeholder,
+ * title and aria-label attributes, and keeps doing so as React updates the page. Only the text of existing
+ * nodes is changed (never the node structure), so React keeps working normally. Switching back restores English.
+ */
+function useDomUrdu(lang: Lang) {
+  useEffect(() => {
+    if (lang !== 'ur') return;
+    const texts = new WeakMap<Text, { en: string; ur: string }>();
+    const doText = (n: Text) => {
+      const cur = n.nodeValue ?? '';
+      if (texts.get(n)?.ur === cur) return;
+      if (n.parentElement?.closest(SKIP)) return;
+      const ur = urduFor(cur);
+      if (ur) { texts.set(n, { en: cur, ur }); n.nodeValue = ur; }
+    };
+    const doEl = (el: Element) => {
+      for (const a of ATTRS) {
+        const v = el.getAttribute(a);
+        const ur = v && urduFor(v);
+        if (ur) { el.setAttribute(`data-en-${a}`, v!); el.setAttribute(a, ur); }
+      }
+    };
+    const walk = (root: Node) => {
+      if (root.nodeType === Node.TEXT_NODE) return doText(root as Text);
+      if (root.nodeType !== Node.ELEMENT_NODE || (root as Element).closest(SKIP)) return;
+      doEl(root as Element);
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeType === Node.TEXT_NODE ? doText(n as Text) : doEl(n as Element);
+    };
+    walk(document.body);
+    const mo = new MutationObserver(list => {
+      for (const m of list) {
+        if (m.type === 'characterData') doText(m.target as Text);
+        else if (m.type === 'attributes') doEl(m.target as Element);
+        else m.addedNodes.forEach(walk);
+      }
+    });
+    mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    return () => {
+      mo.disconnect();
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        if (n.nodeType === Node.TEXT_NODE) { const r = texts.get(n as Text); if (r && n.nodeValue === r.ur) n.nodeValue = r.en; continue; }
+        const el = n as Element;
+        for (const a of ATTRS) { const en = el.getAttribute(`data-en-${a}`); if (en != null) { el.setAttribute(a, en); el.removeAttribute(`data-en-${a}`); } }
+      }
+    };
+  }, [lang]);
+}
+
 type Lang = 'en' | 'ur';
 type CtxT = { lang: Lang; setLang: (l: Lang) => void; t: (s: string) => string; theme: string; toggleTheme: () => void };
 const Ctx = createContext<CtxT>({ lang: 'en', setLang: () => {}, t: s => s, theme: 'light', toggleTheme: () => {} });
@@ -73,7 +148,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('sp.theme', theme);
     document.documentElement.dataset.theme = theme;
   }, [theme]);
-  const t = (s: string) => (lang === 'ur' ? ur[s] ?? s : s);
+  useDomUrdu(lang);
+  const t = (s: string) => (lang === 'ur' ? dict[s] ?? s : s);
   return <Ctx.Provider value={{ lang, setLang, t, theme, toggleTheme: () => setTheme(x => (x === 'dark' ? 'light' : 'dark')) }}>{children}</Ctx.Provider>;
 }
 

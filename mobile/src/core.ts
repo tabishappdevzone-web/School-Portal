@@ -26,14 +26,27 @@ export const secure = {
 
 export interface Session { accessToken: string; refreshToken: string; activeRole?: string; tenantCode: string; userId?: string }
 const SESSION_KEY = 'sp.session';
+const SCHOOL_KEY = 'sp.school';
 let session: Session | null = null;
+/** "Remember this device" off: the session stays in memory only and ends when the app is closed. */
+let persist = true;
 let onSignedOut: (() => void) | null = null;
 
 export const tokens = {
-  async load() { const raw = await secure.get(SESSION_KEY); session = raw ? JSON.parse(raw) : null; return session; },
+  async load() { const raw = await secure.get(SESSION_KEY); session = raw ? JSON.parse(raw) : null; persist = true; return session; },
   get: () => session,
-  async set(s: Session | null) { session = s; if (s) await secure.set(SESSION_KEY, JSON.stringify(s)); else await secure.del(SESSION_KEY); },
+  async set(s: Session | null) {
+    session = s;
+    if (s && persist) await secure.set(SESSION_KEY, JSON.stringify(s)); else await secure.del(SESSION_KEY);
+  },
+  setPersist(p: boolean) { persist = p; },
   onSignedOut(fn: () => void) { onSignedOut = fn; },
+};
+
+/** Last school code used on this device, so the sign-in screen can fill it in. */
+export const lastSchool = {
+  get: () => secure.get(SCHOOL_KEY),
+  set: (code: string) => secure.set(SCHOOL_KEY, code),
 };
 
 // --------------------------------------------------------------------- API

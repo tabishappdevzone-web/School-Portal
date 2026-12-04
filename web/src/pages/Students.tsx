@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { api, openFile, qs } from '../api';
+import { api, download, openFile, qs } from '../api';
+import { CertificatesCard, ClearanceBox, CorrectionModal } from './Records';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
 import { useSections } from '../lookups';
 import {
   Card, Confirm, Empty, ErrorBox, Field, fmtDate, Icon, Initials, Loading, Modal, PageHead, StatusChip, Tabs, today,
-  useAsync, useForm, usePaged, useToast,
+  useAsync, useForm, usePaged, useToast, errorText,
 } from '../ui';
 
 export function StudentsList() {
   const { me, can } = useAuth();
   const t = useT();
+  const toast = useToast();
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState('');
   const [adding, setAdding] = useState(false);
@@ -26,7 +28,10 @@ export function StudentsList() {
   return (
     <>
       <PageHead title={title} sub={isFamily ? undefined : 'Search by name or GR number. Results are limited to the records your role may see.'}
-        actions={can('students.manage') && <button className="btn primary" onClick={() => setAdding(true)}><Icon name="i-plus" size="sm" /> Add student</button>} />
+        actions={<>
+          {sectionId && can('certificates.issue') && <button className="btn" onClick={() => download(`/id-cards?sectionId=${sectionId}`, 'id-cards.pdf').catch(e => toast(errorText(e), 'bad'))}><Icon name="i-card" size="sm" /> {t('ID cards')}</button>}
+          {can('students.manage') && <button className="btn primary" onClick={() => setAdding(true)}><Icon name="i-plus" size="sm" /> Add student</button>}
+        </>} />
       {!isFamily && <div className="toolbar">
         <input className="input search-in" placeholder={`${t('Search')}…`} value={q} onChange={e => setQ(e.target.value)} aria-label="Search students" />
         <select className="input" value={sectionId} onChange={e => setParam('sectionId', e.target.value)} aria-label="Section">
@@ -124,20 +129,22 @@ export function StudentProfile() {
   const t = useT();
   const toast = useToast();
   const s = useAsync(() => api.get(`/students/${id}`), [id]);
-  const [tab, setTab] = useState<'overview' | 'guardians' | 'history' | 'documents'>('overview');
-  const [modal, setModal] = useState<null | 'edit' | 'guardian' | 'transfer' | 'withdraw' | 'reenrol'>(null);
+  const [tab, setTab] = useState<'overview' | 'guardians' | 'history' | 'documents' | 'certificates'>('overview');
+  const [modal, setModal] = useState<null | 'edit' | 'guardian' | 'transfer' | 'withdraw' | 'reenrol' | 'correction'>(null);
   const [editGuardian, setEditGuardian] = useState<any>(null);
   if (s.loading && !s.data) return <Loading />;
   if (s.error) return <ErrorBox error={s.error} onRetry={s.reload} />;
   const st = s.data;
   const manage = can('students.manage');
+  const certs = can('certificates.issue') || manage;
+  const family = (!!me!.guardianId && me!.linkedStudents.some(x => x.id === st.id)) || me!.studentId === st.id;
   const done = (msg: string) => { setModal(null); setEditGuardian(null); toast(msg); s.reload(); };
 
   return (
     <>
       <PageHead title={st.fullName} crumbs={<Link to="/students">{me!.activeRole === 'parent' ? t('My children') : t('Students')}</Link>}
         sub={<>{st.grNo} · {st.enrolment?.classSection ?? 'Not enrolled'}{st.enrolment?.rollNo ? ` · Roll ${st.enrolment.rollNo}` : ''} · <StatusChip status={st.status} /></>}
-        actions={manage && <>
+        actions={family ? <button className="btn" onClick={() => setModal('correction')}><Icon name="i-pen" size="sm" /> {t('Request a correction')}</button> : manage && <>
           <button className="btn" onClick={() => setModal('edit')}><Icon name="i-pen" size="sm" /> {t('Edit')}</button>
           {st.status === 'active' ? <>
             <button className="btn" onClick={() => setModal('transfer')}><Icon name="i-repeat" size="sm" /> Transfer</button>
@@ -145,7 +152,7 @@ export function StudentProfile() {
           </> : <button className="btn primary" onClick={() => setModal('reenrol')}>Re-enrol</button>}
         </>} />
       {st.view === 'basic' && <div className="info" style={{ marginBottom: 12 }}><Icon name="i-shield" /><span>Basic view: your role sees name, GR number and class only.</span></div>}
-      <Tabs value={tab} onChange={setTab} tabs={[['overview', t('Overview')], ...(st.view !== 'basic' ? [['guardians', t('Guardians'), st.guardians.length], ['documents', t('Documents'), st.documents.length]] as any : []), ['history', 'Enrolment history', st.enrolments.length]]} />
+      <Tabs value={tab} onChange={setTab} tabs={[['overview', t('Overview')], ...(st.view !== 'basic' ? [['guardians', t('Guardians'), st.guardians.length], ['documents', t('Documents'), st.documents.length]] as any : []), ['history', 'Enrolment history', st.enrolments.length], ...(certs && st.view !== 'basic' ? [['certificates', t('Certificates')]] as any : [])]} />
       <div style={{ marginTop: 16 }}>
         {tab === 'overview' && <div className="grid g2">
           <Card title="Student">
@@ -189,6 +196,7 @@ export function StudentProfile() {
             : <Empty text="No documents" icon="i-file" />}
         </Card>}
 
+        {tab === 'certificates' && <CertificatesCard st={st} />}
         {tab === 'history' && <Card title="Enrolment history" pad={false}>
           <table className="tbl"><thead><tr><th>Session</th><th>{t('Class')}</th><th>Roll</th><th>From</th><th>To</th><th>{t('Status')}</th><th>Reason</th></tr></thead>
             <tbody>{st.enrolments.map((e: any) => <tr key={e.id}><td>{e.sessionName}</td><td>{e.classSection}</td><td>{e.rollNo ?? '—'}</td>
@@ -201,6 +209,8 @@ export function StudentProfile() {
       {editGuardian && <GuardianModal studentId={id} existing={editGuardian} onClose={() => setEditGuardian(null)} onDone={() => done('Guardian updated')} />}
       {modal === 'transfer' && <MoveModal kind="transfer" st={st} onClose={() => setModal(null)} onDone={() => done('Student transferred')} />}
       {modal === 'reenrol' && <MoveModal kind="re-enrol" st={st} onClose={() => setModal(null)} onDone={() => done('Student re-enrolled')} />}
+      {modal === 'correction' && <CorrectionModal students={[{ id: st.id, fullName: st.fullName }]} studentId={st.id} onClose={() => setModal(null)}
+        onDone={() => { setModal(null); toast(t('Request sent to the school office')); }} />}
       {modal === 'withdraw' && <WithdrawModal st={st} onClose={() => setModal(null)} onDone={() => done('Student withdrawn')} />}
     </>
   );
@@ -299,7 +309,8 @@ function WithdrawModal({ st, onClose, onDone }: { st: any; onClose: () => void; 
   return (
     <Confirm title={`Withdraw ${st.fullName}`} danger confirmLabel="Withdraw" onClose={onClose}
       onConfirm={async () => { await api.post(`/students/${st.id}/withdraw`, { leftOn, reason }); onDone(); }}
-      text="The enrolment is closed and the student's own login (if any) is deactivated. Records stay available. Fee clearance for the School Leaving Certificate arrives with the Fees module (Phase 3).">
+      text="The enrolment is closed and the student's own login (if any) is deactivated. Records stay available. The School Leaving Certificate is issued afterwards from the Certificates tab.">
+      <ClearanceBox studentId={st.id} />
       <div className="form-grid">
         <Field label="Leaving date" required><input type="date" className="input" value={leftOn} onChange={e => setLeftOn(e.target.value)} /></Field>
         <Field label="Reason" required><input className="input" value={reason} onChange={e => setReason(e.target.value)} /></Field>

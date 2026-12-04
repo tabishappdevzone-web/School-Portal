@@ -105,10 +105,11 @@ export async function openFile(id: string) {
 }
 
 /** Downloads an authenticated file (PDF, Excel/CSV, calendar) and saves it. */
-export async function download(path: string, filename: string) {
-  const go = () => fetch('/api/v1' + path, { headers: { Authorization: `Bearer ${session?.accessToken ?? ''}` } });
+export async function download(path: string, filename: string, opts: { auth?: boolean } = {}) {
+  const auth = opts.auth !== false;
+  const go = () => fetch('/api/v1' + path, { headers: auth ? { Authorization: `Bearer ${session?.accessToken ?? ''}` } : {} });
   let r = await go();
-  if (r.status === 401 && (await refresh())) r = await go();
+  if (auth && r.status === 401 && (await refresh())) r = await go();
   if (!r.ok) throw new ApiError(await r.json().catch(() => ({ title: 'Download failed', status: r.status, code: 'ERROR' })));
   const url = URL.createObjectURL(await r.blob());
   const a = document.createElement('a');

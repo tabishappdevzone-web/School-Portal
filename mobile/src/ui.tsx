@@ -1,11 +1,12 @@
 import { ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, RefreshControl, TextInputProps, ViewStyle } from 'react-native';
-import { api, ApiError, errorText, OfflineError, request, Session, tokens, clearCache } from './core';
+import { api, ApiError, errorText, lastSchool, OfflineError, request, Session, tokens, clearCache } from './core';
 import { Lang, translate } from './i18n';
 import { registerPush, unregisterPush } from './push';
 
 export const C = {
   bg: '#F4F6FA', card: '#FFFFFF', text: '#14202E', text2: '#5B6B7D', border: '#E1E6EE', accent: '#1F6FEB', accentSoft: '#E7F0FE',
+  brand: '#146F6F', brandSoft: '#E6F3F2',
   ok: '#1A7F4B', okSoft: '#E5F5EC', bad: '#C62828', badSoft: '#FDECEC', warn: '#9A6700', warnSoft: '#FFF5D6',
 };
 
@@ -13,10 +14,12 @@ export const C = {
 export interface Me { id: string; fullName: string; activeRole: string; roles: string[]; permissions: Record<string, string>; staffId?: string | null; studentId?: string | null;
   linkedStudents: { id: string; fullName: string; classSection: string | null }[]; tenant: { name: string; code: string }; preferredLanguage?: string }
 export interface Route { name: string; params?: any }
+/** remember: keep the session after the app closes; role: the role tile chosen on the sign-in screen. */
+export interface SignInOpts { remember?: boolean; role?: string }
 interface Ctx {
   me: Me | null; ready: boolean; lang: Lang; t: (s: string) => string; setLang: (l: Lang) => void;
-  signIn: (tenantCode: string, identifier: string, password: string) => Promise<{ challengeId?: string; devCode?: string } | null>;
-  verifyMfa: (tenantCode: string, challengeId: string, code: string) => Promise<void>;
+  signIn: (tenantCode: string, identifier: string, password: string, opts?: SignInOpts) => Promise<{ challengeId?: string; devCode?: string } | null>;
+  verifyMfa: (tenantCode: string, challengeId: string, code: string, opts?: SignInOpts) => Promise<void>;
   switchRole: (role: string) => Promise<void>; signOut: () => Promise<void>;
   tab: string; setTab: (t: string) => void; stack: Route[]; push: (r: Route) => void; back: () => void;
   child: string; setChild: (id: string) => void; toast: (m: string, bad?: boolean) => void;
@@ -56,11 +59,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
-  const finish = async (tenantCode: string, t: any) => {
+  const finish = async (tenantCode: string, t: any, opts: SignInOpts = {}) => {
+    tokens.setPersist(opts.remember !== false);
     await tokens.set({ accessToken: t.accessToken, refreshToken: t.refreshToken, activeRole: t.activeRole, tenantCode } as Session);
+    await lastSchool.set(tenantCode);
     const m = await loadMe();
-    // Teacher + parent accounts: start in a role the app supports (OD-10: Admin and Accountant use the web portal)
-    if (!SUPPORTED_ROLES.includes(m.activeRole)) { const r = m.roles.find(x => SUPPORTED_ROLES.includes(x)); if (r) await switchRole(r); }
+    // Start in the role chosen on the sign-in screen when the account has it; otherwise in a role the app supports
+    // (OD-10: Admin and Accountant use the web portal).
+    if (opts.role && opts.role !== m.activeRole && m.roles.includes(opts.role)) await switchRole(opts.role);
+    else if (!SUPPORTED_ROLES.includes(m.activeRole)) { const r = m.roles.find(x => SUPPORTED_ROLES.includes(x)); if (r) await switchRole(r); }
     setTab('home'); setStack([]);
   };
   const switchRole = async (role: string) => {
@@ -71,13 +78,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value: Ctx = {
     me, ready, lang, t: translate(lang), setLang, tab, setTab: t => { setTab(t); setStack([]); }, stack,
     push: r => setStack(s => [...s, r]), back: () => setStack(s => s.slice(0, -1)), child, setChild, toast,
-    signIn: async (tenantCode, identifier, password) => {
+    signIn: async (tenantCode, identifier, password, opts) => {
       const r = await request<any>('POST', '/auth/sign-in', { body: { tenantCode, identifier, password }, auth: false });
       if (r.challengeId) return { challengeId: r.challengeId, devCode: r.devCode };
-      await finish(tenantCode, r);
+      await finish(tenantCode, r, opts);
       return null;
     },
-    verifyMfa: async (tenantCode, challengeId, code) => finish(tenantCode, await request<any>('POST', '/auth/mfa/verify', { body: { tenantCode, challengeId, code }, auth: false })),
+    verifyMfa: async (tenantCode, challengeId, code, opts) => finish(tenantCode, await request<any>('POST', '/auth/mfa/verify', { body: { tenantCode, challengeId, code }, auth: false }), opts),
     switchRole,
     signOut: async () => {
       await unregisterPush();

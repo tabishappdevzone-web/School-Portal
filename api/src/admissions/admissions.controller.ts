@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query, Req } from '@nestjs/common';
-import type { Request } from 'express';
+import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { Errors } from '../common/errors';
 import { emptyToUndef, parse, zDate, zEmail, zMobileIn, zPersonName, zPkMobileIn, zUuid } from '../common/validate';
@@ -45,6 +45,24 @@ export class AdmissionsController {
   track(@Query() qs: Record<string, string>, @Req() req: Request) {
     const b = parse(z.object({ school: z.string().min(3).max(32), applicationNo: z.string().trim().min(5).max(30), mobile: zMobileIn }), qs);
     return this.admissions.track(b.school, b.applicationNo, b.mobile, req.ip || null);
+  }
+
+  /** Acknowledgement PDF for the family: same proof as tracking (application number + guardian mobile). */
+  @Public() @Get('admissions/acknowledgement')
+  async acknowledgement(@Query() qs: Record<string, string>, @Req() req: Request, @Res() res: Response) {
+    const b = parse(z.object({ school: z.string().min(3).max(32), applicationNo: z.string().trim().min(5).max(30), mobile: zMobileIn }), qs);
+    const pdf = await this.admissions.acknowledgement({ tenantCode: b.school, applicationNo: b.applicationNo, mobile: b.mobile, ip: req.ip || null });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="admission-${b.applicationNo}.pdf"`);
+    res.send(pdf);
+  }
+
+  @Get('admissions/applications/:id/acknowledgement') @Perm('admissions.view')
+  async staffAcknowledgement(@Auth() a: AuthCtx, @Param('id') id: string, @Res() res: Response) {
+    const pdf = await this.admissions.acknowledgement({ a, id: parse(zUuid, id) });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'attachment; filename="admission-acknowledgement.pdf"');
+    res.send(pdf);
   }
 
   /** Public (with verified-mobile token) or admissions staff entering a walk-in application. */

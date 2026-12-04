@@ -28,5 +28,9 @@ Sign in with email, password and the verification code.
 - Approve concessions, waivers, refunds and reversals (you cannot approve your own request).
 - Reports and defaulters under **Fees & payments → Reports**.
 
+## Records
+- Approve or reject **Correction requests** from families.
+- Only you and the School Admin can waive outstanding fees for a School Leaving Certificate; give a reason (it is printed on the certificate).
+
 ## Security
 - **Security events** for the school; the Admin handles retention and exports.

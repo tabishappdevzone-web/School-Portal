@@ -45,7 +45,7 @@ export async function rateLimit(key: string, maxPerWindow: number, windowSec: nu
 
 // ---------------------------------------------------------- security events
 export interface SecurityEventInput {
-  kind: 'auth_failed' | 'lockout' | 'mfa_failed' | 'rate_limited' | 'forbidden' | 'malware' | 'webhook_rejected' | 'cross_tenant' | 'ops_alert' | 'session_revoked' | 'export';
+  kind: 'auth_failed' | 'lockout' | 'mfa_failed' | 'rate_limited' | 'forbidden' | 'malware' | 'webhook_rejected' | 'cross_tenant' | 'ops_alert' | 'session_revoked' | 'export' | 'mobile_changed';
   severity?: 'info' | 'warning' | 'critical';
   tenantId?: string | null; userId?: string | null; ip?: string | null; requestId?: string | null;
   detail?: Record<string, unknown>;

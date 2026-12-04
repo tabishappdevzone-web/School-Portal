@@ -26,6 +26,7 @@ export default function Shell() {
       { to: '/students', label: studentsLabel, icon: 'i-users', show: can('students.view') },
       { to: '/admissions', label: t('Admissions'), icon: 'i-user-plus', show: can('admissions.view') },
       { to: '/staff', label: t('Staff'), icon: 'i-briefcase', show: can('staff.view', 'staff.manage') },
+      { to: '/corrections', label: t('Correction requests'), icon: 'i-pen', show: can('corrections.review') },
     ]],
     [t('Daily work'), [
       { to: '/timetable', label: t('Timetable'), icon: 'i-calendar', show: can('timetable.view') },
@@ -63,6 +64,7 @@ export default function Shell() {
     [t('Administration'), [
       { to: '/users', label: t('Users'), icon: 'i-user', show: can('users.view', 'users.manage') },
       { to: '/roles', label: t('Roles'), icon: 'i-shield', show: can('roles.manage') },
+      { to: '/certificates/settings', label: t('Certificates'), icon: 'i-award', show: can('school.configure') },
       { to: '/integrations', label: t('Messaging & integrations'), icon: 'i-send', show: can('integrations.configure', 'messaging.reports') },
       { to: '/security', label: t('Security events'), icon: 'i-shield', show: can('security.view') && me.activeRole !== 'super_admin' },
       { to: '/retention', label: t('Data retention'), icon: 'i-history', show: can('retention.manage') },
