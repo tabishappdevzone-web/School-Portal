@@ -36,3 +36,6 @@ Sign in with your email and password (school code from the office). Everything i
   stops it). The app starts the run, sends the location every 15–30 seconds and ends the run.
 - If there is no app, start and end the run from the route page.
 - Families of students on the route see the bus only during a run. Location points are deleted after 30 days.
+
+## My payslips
+**My payslips** shows your own payslip for every paid month, with a PDF. Questions go to the accounts office.

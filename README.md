@@ -131,8 +131,9 @@ fares on vouchers, live location behind the review, route alerts) and quizzes
 teacher marking, results after close, oversight) and the photo gallery (photo consent
 hiding photos from families, teacher album flow with approval, consent versions,
 reported photos) and PTM days (booking rules and clashes, teacher schedule and running late,
-shared notes and ratings, office planning and reports, booking window and reminders) —
-**99 tests in total**.
+shared notes and ratings, office planning and reports, booking window and reminders) and payroll
+(salary history, encrypted bank details, advances, absence deductions, adjustments kept on recalculation,
+maker-checker approval, payslips only to their owner once paid) — **103 tests in total**.
 
 The demo data is generated relative to today's date: one teacher (Kamran Akhtar)
 is absent today so substitutions can be shown, and today's attendance is left
@@ -272,8 +273,8 @@ npm run rotate-keys -- --dry-run
 - **Urdu for school-entered content and server messages**: the whole interface is in Urdu
   (`web/src/i18n-ur.ts`), but notices, diary text and in-app notification text stay in the
   language they were written in. WhatsApp/SMS templates already have Urdu versions.
-- **Release 2 / optional** (SRS 15), still to come: payroll/inventory. Library, transport,
-  quizzes, the photo gallery and PTM days (advanced PTM) are done (see below).
+- **Release 2 / optional** (SRS 15), still to come: inventory. Library, transport, quizzes,
+  the photo gallery, PTM days (advanced PTM) and payroll are done (see below).
 
 ### Added in 1.1
 
@@ -354,6 +355,23 @@ was set during the build. It sits next to the meeting invitations and Principal 
 | Feedback and reports | After an attended meeting the family rates it (1–5) with an optional comment, once. The office sees students with a booking, meetings booked out of all child–teacher meetings, attended, no-shows and the average rating; per teacher: students, booked, attended, no-show, not marked, notes shared and rating (CSV); students with teachers not booked, with the guardian's mobile for follow-up; family comments. A warning shows when a teacher has more students than slots |
 | Reminders and dashboards | **Remind families** by hand, and automatically once when booking closes within 24 hours, to guardians with teachers still to book; reminders 24 hours and 1 hour before each meeting. The day is closed two hours after it ends. Dashboard tiles: families — PTM meetings to book; teachers — PTM meetings booked; office — PTM day bookings |
 | Access | `ptm.manage`: Principal, School Admin, Receptionist / Admissions Officer. `ptm.conduct` (own schedule): Teacher. `ptm.book` (linked children): Parent. Migration `014_ptm.sql` |
+
+### Release 2: Payroll
+
+SRS 15 lists payroll as a Release 2 module "if separately approved" and keeps full HR out of scope, so the scope
+below was set during the build: monthly salary for the staff already in the portal, not recruitment, contracts,
+leave balances or tax filing.
+
+| Area | What it does |
+|---|---|
+| Pay heads | Created the first time payroll is opened: Basic pay, House rent, Conveyance, Medical, Bonus / arrears (earnings); Unpaid absence, EOBI, Provident fund, Income tax, Advance recovery, Other deduction (deductions). The school adds its own; Basic pay, Unpaid absence and Advance recovery are worked out by payroll and cannot be switched off |
+| Staff salaries | Per person: basic pay, allowances and deductions as a fixed amount or a percentage of basic, and how they are paid (bank, cash, cheque). A change is a new salary **from a date**; earlier months keep the old one, and a date inside an approved or paid month is refused. The bank account / IBAN is encrypted field by field; screens show only the last 4 digits. Staff without a salary are listed and left out of payroll |
+| Advances | Amount, monthly instalment, date given and the month recovery starts (not an approved month). Each month's payroll deducts the instalment (or the balance if smaller); the advance is marked recovered once paid off. Cancel stops further instalments |
+| Monthly payroll | **Prepare payroll** for this month or an earlier one (one live run a month). Each payslip uses the salary in force at the month's end; new joiners are paid for the days from their joining date; days marked **absent** in staff attendance (approved leave is recorded as leave, not absent) cost the monthly gross ÷ 30 a day, a half day counts as half (both set under **Pay heads & settings**; 26 or 31 can be chosen). One-off adjustments (bonus, arrears, other deductions) need a note and are kept when the draft is **recalculated** |
+| Approval | Maker-checker: the person who prepared or last recalculated the payroll cannot approve it. **Send for approval** tells the Principal and School Admin (**Payroll to approve**, dashboard tile). Approval needs no negative net pay; an approved payroll can be **sent back** with a reason or **marked paid** with the payment date and bank reference. Paid is final: advance instalments are recorded as recovered and staff are told (**Payslip ready**) |
+| Outputs | **Bank sheet** (CSV with full account numbers, bank-paid staff, approved or paid months only) and **Register** (one column per pay head); both downloads are audited. Payslip PDF with earnings, deductions, days payable, unpaid days and the account's last 4 digits |
+| Staff | **My payslips** for every staff member with a login: their own payslips of paid months only, with the PDF |
+| Access | `payroll.manage`: Accountant, School Admin. `payroll.approve`: Principal, School Admin. `payroll.payslips` (own): every staff role. Salary data is Confidential; bank account numbers are Restricted. Migration `015_payroll.sql` |
 
 ## Production notes
 

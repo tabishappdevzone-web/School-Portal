@@ -1051,6 +1051,79 @@ try {
   // A teacher's loan (staff borrow for 30 days)
   await loan('Stories of the Prophets', 0, ['staff', teachers[0].id], addD(today, -5), addD(today, 25));
 
+  // ------------------------------------------------------- Payroll (Release 2, separately approved)
+  {
+    const HEADS = [['BASIC', 'Basic pay', 'earning', true, 1], ['HOUSE_RENT', 'House rent allowance', 'earning', false, 10],
+      ['CONVEYANCE', 'Conveyance allowance', 'earning', false, 11], ['MEDICAL', 'Medical allowance', 'earning', false, 12], ['BONUS', 'Bonus / arrears', 'earning', false, 30],
+      ['ABSENCE', 'Unpaid absence', 'deduction', true, 60], ['EOBI', 'EOBI contribution', 'deduction', false, 61], ['PROVIDENT', 'Provident fund', 'deduction', false, 62],
+      ['INCOME_TAX', 'Income tax', 'deduction', false, 63], ['ADVANCE', 'Advance recovery', 'deduction', true, 70], ['OTHER_DED', 'Other deduction', 'deduction', false, 80]];
+    const HD = {};
+    for (const [code, name, kind, system, sort] of HEADS) {
+      HD[code] = { id: (await one(`INSERT INTO pay_head (tenant_id, code, name, kind, system, sort_order) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [t, code, name, kind, system, sort])).id, kind };
+    }
+    const BASIC = { 'Principal': 180000, 'School Coordinator': 120000, 'Accountant': 85000, 'Admissions Officer': 60000, 'Senior Teacher': 75000,
+      'Subject Teacher': 55000, 'Office Assistant': 35000, 'Librarian': 45000, 'Transport Manager': 50000 };
+    const TAX = { 'Principal': 14500, 'School Coordinator': 6200, 'Accountant': 1800, 'Senior Teacher': 950 };
+    const BANKS = ['Meezan Bank', 'HBL', 'Allied Bank', 'Bank Alfalah'];
+    const r2 = n => Math.round(n * 100) / 100;
+    const staffAll = await q(`SELECT id, employee_no, full_name, designation, user_id FROM staff WHERE tenant_id = $1 AND status <> 'left' ORDER BY employee_no`, [t]);
+    const structures = {};   // staff id → [{ id, from, basic, lines, method, last4 }]
+    const addStructure = async (st, from, basic, note = null) => {
+      const lines = [[HD.HOUSE_RENT, null, 40], [HD.CONVEYANCE, basic >= 100000 ? 10000 : 5000, null], [HD.MEDICAL, 3000, null], [HD.EOBI, 370, null]];
+      if (basic >= 55000) lines.push([HD.PROVIDENT, null, 5]);
+      if (TAX[st.designation]) lines.push([HD.INCOME_TAX, TAX[st.designation], null]);
+      const cash = st.designation === 'Office Assistant';
+      const n = Number(st.employee_no.slice(4));
+      const acct = `PK${String(10 + n).padStart(2, '0')}MEZN00${String(1000_0000_0000 + n * 7919).padStart(14, '0')}`;
+      const s = (await one(
+        `INSERT INTO salary_structure (tenant_id, staff_id, effective_from, basic, payment_method, bank_name, account_title, account_no, account_last4, note, created_by, created_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+        [t, st.id, from, basic, cash ? 'cash' : 'bank', cash ? null : BANKS[n % BANKS.length], cash ? null : st.full_name, cash ? null : encrypt(acct), cash ? null : acct.slice(-4),
+          note, accountantU, utc(addD(from, -5), '11:00')])).id;
+      for (const [h, amount, percent] of lines) await q(`INSERT INTO salary_structure_line (tenant_id, structure_id, head_id, amount, percent) VALUES ($1,$2,$3,$4,$5)`, [t, s, h.id, amount, percent]);
+      (structures[st.id] ??= []).push({ id: s, from, basic, lines, method: cash ? 'cash' : 'bank', last4: cash ? null : acct.slice(-4) });
+    };
+    for (const st of staffAll) await addStructure(st, '2026-04-01', BASIC[st.designation] ?? 50000, 'Salary for session 2026-27');
+    // Usman Tariq got a raise from October (salary history)
+    const usman = staffAll.find(s => s.full_name === 'Usman Tariq');
+    await addStructure(usman, '2026-10-01', 62000, 'Annual increment');
+    // Advances: one being recovered (Usman), one fully recovered (Hira)
+    const hira = staffAll.find(s => s.full_name === 'Hira Malik');
+    const advU = (await one(`INSERT INTO salary_advance (tenant_id, staff_id, amount, instalment, given_on, start_month, reason, created_by, created_at)
+      VALUES ($1,$2,30000,10000,'2026-10-20','2026-10-01','Medical treatment for his mother',$3,$4) RETURNING id`, [t, usman.id, accountantU, utc('2026-10-20', '10:00')])).id;
+    const advH = (await one(`INSERT INTO salary_advance (tenant_id, staff_id, amount, instalment, given_on, start_month, reason, created_by, created_at)
+      VALUES ($1,$2,12000,6000,'2026-09-15','2026-10-01','House shifting',$3,$4) RETURNING id`, [t, hira.id, accountantU, utc('2026-09-15', '10:00')])).id;
+    const advances = [{ id: advU, staff: usman.id, amount: 30000, instalment: 10000, recovered: 0 }, { id: advH, staff: hira.id, amount: 12000, instalment: 6000, recovered: 0 }];
+    // October and November are paid (prepared by the accountant, approved and paid by the principal); December is not prepared yet.
+    const faisalSt = staffAll.find(s => s.full_name === 'Faisal Mirza');
+    for (const [ym, dim, paidOn] of [['2026-10', 31, '2026-10-31'], ['2026-11', 30, '2026-11-30']]) {
+      const end = `${ym}-${dim}`;
+      const run = (await one(`INSERT INTO payroll_run (tenant_id, month, status, prepared_by, prepared_at, approved_by, approved_at, paid_by, paid_at, payment_date, payment_ref)
+        VALUES ($1,$2,'paid',$3,$4,$5,$6,$5,$7,$8,$9) RETURNING id`,
+        [t, `${ym}-01`, accountantU, utc(addD(paidOn, -3), '10:00'), principalU, utc(addD(paidOn, -2), '12:00'), utc(paidOn, '11:00'), paidOn, `MEZN-BULK-${ym.replace('-', '')}`])).id;
+      let seq = 0;
+      for (const st of staffAll) {
+        const ss = structures[st.id].filter(s => s.from <= end).at(-1);
+        const slip = (await one(`INSERT INTO payslip (tenant_id, run_id, staff_id, structure_id, slip_no, days_in_month, days_payable, payment_method, account_last4)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`, [t, run, st.id, ss.id, `PAY-${ym.replace('-', '')}-${String(++seq).padStart(4, '0')}`, dim, dim, ss.method, ss.last4])).id;
+        const add = (h, amount, source, note = null, adv = null, by = null) =>
+          q(`INSERT INTO payslip_line (tenant_id, payslip_id, head_id, kind, amount, source, note, advance_id, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+            [t, slip, h.id, h.kind, r2(amount), source, note, adv, by]);
+        await add(HD.BASIC, ss.basic, 'structure');
+        for (const [h, amount, percent] of ss.lines) await add(h, amount ?? ss.basic * percent / 100, 'structure', percent ? `${percent}% of basic` : null);
+        for (const ad of advances.filter(x => x.staff === st.id && x.recovered < x.amount)) {
+          const left = ad.amount - ad.recovered, take = Math.min(ad.instalment, left);
+          await add(HD.ADVANCE, take, 'advance', `Balance before this month Rs ${left.toLocaleString('en-PK')}`, ad.id);
+          ad.recovered += take;
+        }
+        if (ym === '2026-11' && st.id === faisalSt.id) await add(HD.BONUS, 5000, 'adjustment', 'Annual sports day duty', null, accountantU);
+        await q(`UPDATE payslip p SET gross = x.e, deductions = x.d, net = x.e - x.d FROM (SELECT coalesce(sum(amount) FILTER (WHERE kind = 'earning'), 0) AS e,
+                   coalesce(sum(amount) FILTER (WHERE kind = 'deduction'), 0) AS d FROM payslip_line WHERE payslip_id = $1) x WHERE p.id = $1`, [slip]);
+      }
+    }
+    for (const ad of advances) await q(`UPDATE salary_advance SET recovered = $2::numeric, status = CASE WHEN $2::numeric >= amount THEN 'recovered' ELSE 'active' END WHERE id = $1`, [ad.id, ad.recovered]);
+  }
+
   // ------------------------------------------------------- Green Valley School
   const g = (await one(`INSERT INTO tenant (code, name, settings) VALUES ('gvschool', 'Green Valley School', $1) RETURNING id`, [settings('GV')])).id;
   const gc = (await one(`INSERT INTO campus (tenant_id, name) VALUES ($1,'Main Campus') RETURNING id`, [g])).id;

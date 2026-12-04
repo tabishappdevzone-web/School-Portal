@@ -74,6 +74,10 @@ Legend for tests: `e2e` = Phase 1 file, `p2`…`p5` = phase files in `api/test/`
 | AC-62 | Teachers block times, post running late (waiting families told), mark attendance and notes from the meeting time | ptm test "teachers run their own schedule…" | Teacher runs a 30-minute mock PTM; office watches the counts | ☐ |
 | AC-63 | Shared notes reach the family, staff-only notes never do; one rating per meeting | ptm test "after the meeting…" | Parent reads the notes and rates; Principal checks the report | ☐ |
 | AC-64 | Office plans and publishes a day, books for a family, reminds, reports and cancels; booking only within the window | ptm tests "office plans a day…" and "booking window…" | Plan the next real PTM day on staging and compare the slot sheet with the timetable | ☐ |
+| AC-65 | Salary changes start from a date and never alter approved months; bank account numbers are stored encrypted and shown as the last 4 digits | payroll test "salary setup…" | Accountant enters three real salaries; compare with the current salary sheet | ☐ |
+| AC-66 | Monthly payroll works out part-month joiners, unpaid absences and advance instalments; adjustments survive recalculation | payroll test "monthly run…" | Prepare last month in parallel with the manual payroll; every net pay matches to the rupee | ☐ |
+| AC-67 | The preparer cannot approve; approved payroll can be sent back or paid; paid is final and recovers advances | payroll test "approve, reopen…" | Accountant prepares, Principal sends back once, then approves and marks paid | ☐ |
+| AC-68 | Staff see only their own payslips and only after payment; bank sheet and register downloads are audited | payroll tests "monthly run…" and "approve, reopen…" | Two teachers compare: each sees only their own; check the audit log for the bank sheet | ☐ |
 
 **Phase 5 additions verified automatically:** security headers and error contract, malware scanning,
 security events, health/readiness/metrics, retention with legal holds, student data export, production

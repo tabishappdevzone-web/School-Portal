@@ -37,6 +37,10 @@ same way; allow notifications.
   The result reaches the student and parents when every long answer is marked.
 - **Duplicate** reuses a quiz for another section; **Close now** ends it early (open attempts are submitted).
 
+## My payslips
+**My payslips** shows your payslip for every month once the salary is paid (you get a notification), with
+earnings, deductions, unpaid days and a PDF. Questions about a payslip go to the accounts office.
+
 ## PTM days
 - **PTM days** lists the parent-teacher meeting days you take part in. Open one to see **My schedule**.
 - Before the day: set your **Room**, and mark times you cannot meet as **Not available** (booked times stay; ask

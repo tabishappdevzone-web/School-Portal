@@ -36,3 +36,6 @@ or accession number. Return, renew, mark lost and settle fines from here too.
 ## Reminders
 Every morning at 08:00 the portal reminds borrowers with overdue books (the student and guardians, or the
 staff member). Parents and teachers see their own books under **Library**.
+
+## My payslips
+**My payslips** shows your own payslip for every paid month, with a PDF. Questions go to the accounts office.

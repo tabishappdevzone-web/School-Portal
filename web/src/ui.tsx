@@ -110,6 +110,7 @@ const CHIP: Record<string, string> = {
   graduated: 'neutral', transferred: 'neutral', promoted: 'neutral',
   available: 'ok', returned: 'neutral', lost: 'bad', damaged: 'warn',
   booked: '', attended: 'ok', no_show: 'bad', completed: 'neutral',
+  paid: 'ok', recovered: 'neutral',
   open: 'ok', scheduled: '', marked: 'ok', published: 'ok', kept: 'neutral', removed: 'bad', in_progress: 'warn', to_mark: 'warn', not_started: 'neutral',
 };
 export function StatusChip({ status }: { status: string }) {

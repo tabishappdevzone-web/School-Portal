@@ -4,8 +4,8 @@
 |---|---|---|
 | **Public** | Intended for anyone | School name, logo, public admission form fields, published notices marked public |
 | **Internal** | School staff and authorised users | Timetables, class/section structure, staff directory (name, designation), calendar, diary entries, planners |
-| **Confidential** | Only the people with a recorded relationship (guardian ↔ child, teacher ↔ section, finance staff) | Student profile, attendance, results, progress reports, fee vouchers/payments/receipts, messages, meetings, lecture attendance, guardian contact details, uploaded documents, notification log, audit log |
-| **Restricted** | Separate permission; encrypted field by field; masked by default; every view audited | B-form numbers, CNIC numbers, medical notes, identity document copies, MFA secrets, payment and messaging provider credentials, encryption/backup keys |
+| **Confidential** | Only the people with a recorded relationship (guardian ↔ child, teacher ↔ section, finance staff) | Student profile, attendance, results, progress reports, fee vouchers/payments/receipts, salaries and payslips, messages, meetings, lecture attendance, guardian contact details, uploaded documents, notification log, audit log |
+| **Restricted** | Separate permission; encrypted field by field; masked by default; every view audited | B-form numbers, CNIC numbers, medical notes, identity document copies, staff bank account numbers / IBANs, MFA secrets, payment and messaging provider credentials, encryption/backup keys |
 
 Controls by tier:
 

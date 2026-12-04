@@ -38,6 +38,7 @@ import { RouteDetailPage, TransportPage } from './pages/Transport';
 import { AttemptPage, QuizDetailPage, QuizzesPage } from './pages/Quizzes';
 import { AlbumPage, GalleryPage } from './pages/Gallery';
 import { PtmDayPage, PtmPage } from './pages/PTM';
+import { MyPayslipsPage, PayrollPage, PayrollRunPage } from './pages/Payroll';
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { me, ready } = useAuth();
@@ -102,6 +103,9 @@ function App() {
         <Route path="meetings" element={<MeetingsPage />} />
         <Route path="ptm" element={<PtmPage />} />
         <Route path="ptm/:id" element={<PtmDayPage />} />
+        <Route path="payroll" element={<PayrollPage />} />
+        <Route path="payroll/:id" element={<PayrollRunPage />} />
+        <Route path="payslips" element={<MyPayslipsPage />} />
         <Route path="appointments" element={<AppointmentsPage />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="messages/:id" element={<MessagesPage />} />

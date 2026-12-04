@@ -12,6 +12,7 @@ import { TransportService } from '../transport/transport.service';
 import { QuizzesService } from '../quizzes/quizzes.service';
 import { GalleryService } from '../gallery/gallery.service';
 import { PtmService } from '../ptm/ptm.service';
+import { PayrollService } from '../payroll/payroll.service';
 
 /**
  * Role dashboards (SRS 5.18). Phase 2 adds attendance, timetable, homework,
@@ -21,7 +22,7 @@ import { PtmService } from '../ptm/ptm.service';
 @Controller('dashboards')
 export class DashboardController {
   constructor(private readonly db: Db, private readonly fees: FeesService, private readonly library: LibraryService, private readonly transport: TransportService,
-    private readonly quizzes: QuizzesService, private readonly gallery: GalleryService, private readonly ptm: PtmService) {}
+    private readonly quizzes: QuizzesService, private readonly gallery: GalleryService, private readonly ptm: PtmService, private readonly payroll: PayrollService) {}
 
   @Get('me') @Perm('dashboard.view')
   async me(@Auth() a: AuthCtx) {
@@ -188,6 +189,7 @@ export class DashboardController {
       }
       tiles.push(...(await this.gallery.dashboardTiles(q, a)));
       tiles.push(...(await this.ptm.dashboardTiles(q, a)));
+      tiles.push(...(await this.payroll.dashboardTiles(q, a, today)));
       if (a.perms['transport.manage']) {
         const trn = await this.transport.dashboardTiles(q, a.tenantId, today);
         if (a.role === 'transport_manager') tiles.splice(0, tiles.length, ...trn, ...tiles.filter(t => t?.key === 'students'));

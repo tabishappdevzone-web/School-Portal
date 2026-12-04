@@ -40,6 +40,12 @@ driver app contract, who sees the location, how long it is kept) and press **Tur
 and the date are kept with the setting and in the audit log. You can turn it off at any time; trackers are
 then refused and families no longer see the bus.
 
+## Payroll
+The School Admin can do the accountant's payroll work (salaries, advances, preparing the month) and can approve
+like the Principal, but never a payroll they prepared or last recalculated themselves. **Pay heads & settings**
+holds the school's own allowances and deductions and how unpaid absences are worked out. Check staff attendance is
+marked before the month's payroll: days marked absent (not on approved leave) are deducted.
+
 ## PTM days
 The School Admin and the admissions office plan PTM days and book for families exactly as the Principal does
 (see the Principal guide). Before publishing, check that class teachers and subject teachers are assigned in

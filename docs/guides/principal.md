@@ -39,6 +39,14 @@ Sign in with email, password and the verification code.
 **Library** shows the catalogue, books out and overdue, fines and reports (most borrowed, loans by class).
 The librarian and School Admin issue books and settle fines.
 
+## Payroll (approval)
+- The dashboard shows **Payroll to approve** when the accountant sends a month. Open it, check the totals, unpaid
+  days and any adjusted payslips (open a payslip to see each line and who added it).
+- **Approve**, or **Send back** with what needs correcting. After approval the bank sheet can be downloaded.
+- When the bank transfer is done, **Mark paid** with the payment date and bank reference: staff are told and
+  advances are recorded as recovered. Paid cannot be undone.
+- **Staff salaries** and **Advances** are view only for you; **My payslips** has your own.
+
 ## PTM days
 - **PTM days → New PTM day**: date, hours, minutes per meeting, break, sections and the booking window. The draft
   lists the teachers who will take part. **Publish** creates their slots and tells families and teachers; times

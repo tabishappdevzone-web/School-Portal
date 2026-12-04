@@ -17,6 +17,17 @@ Sign in with email, password and the verification code.
 - **Payments** tab: refunds and reversals need approval rights; receipts are voided on reversal.
 - **Payment queries** ("Fee already paid?" tickets): open the evidence, then **Payment found** (records it and releases any held result) or **Not found** with a reply — within one working day.
 
+## Payroll (staff salaries)
+- **Payroll → Staff salaries**: open a person to **Set salary** or **Change salary**: the date it starts, basic pay,
+  allowances and deductions (fixed or % of basic) and bank details. A change never alters months already approved.
+  The account number is stored encrypted; leave it empty to keep the current one.
+- **Advances → Give advance**: amount, monthly instalment and the month recovery starts. Payroll deducts it each month.
+- **Every month**: **Months → Prepare payroll**. Check the payslips (unpaid days come from staff attendance), add
+  one-off bonuses or deductions with a note on a payslip, **Recalculate** after attendance changes (your
+  adjustments stay), then **Send for approval**. The Principal or Admin approves; you cannot approve your own.
+- After approval: **Bank sheet** for the bank transfer and **Register** for the file. Once the bank confirms, the
+  approver marks the payroll paid and staff see their payslips under **My payslips**.
+
 ## Checking and reporting
 - **Reconciliation**: payments pending over 30 minutes, failed, unallocated money, webhook problems, possible duplicates, totals per channel. Pending payments are also re-checked with the provider automatically.
 - **Reports**: daily collections, by fee head, by class, defaulters — on screen, PDF or Excel (CSV).
