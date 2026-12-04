@@ -54,6 +54,10 @@ Legend for tests: `e2e` = Phase 1 file, `p2`…`p5` = phase files in `api/test/`
 | AC-42 | ID cards print for a section with working QR | records test "ID cards: section PDF…" | Print a section, scan a card with a phone | ☐ |
 | AC-43 | Admission acknowledgement PDF from the form and from Track application | records test "admission acknowledgement PDF…" | Submit an online application and download | ☐ |
 | AC-44 | Whole interface readable in Urdu (RTL) | browser check in Urdu mode | Switch to اردو and walk through each role | ☐ |
+| AC-45 | Same ISBN cannot be catalogued twice; copies are added to the existing book | library test "catalogue: ISBN is validated…" | Librarian adds a book that is already on the shelf | ☐ |
+| AC-46 | Overdue book or unpaid fine blocks a new issue; return works out the fine; payment gives a receipt | library test "issue desk: …" | Return an overdue book at the desk and collect the fine | ☐ |
+| AC-47 | One renewal only, none when overdue; lost book charges the price; waiver needs a reason and is audited | library test "renewal once; …" | Renew a staff loan twice; mark a copy lost; waive | ☐ |
+| AC-48 | Overdue reminder reaches the guardian; families see only their own children's books | library test "overdue reminders …" | Parent checks Library and notifications the next morning | ☐ |
 
 **Phase 5 additions verified automatically:** security headers and error contract, malware scanning,
 security events, health/readiness/metrics, retention with legal holds, student data export, production

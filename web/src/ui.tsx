@@ -108,6 +108,7 @@ const CHIP: Record<string, string> = {
   rejected: 'bad', deactivated: 'bad', suspended: 'bad', withdrawn: 'bad', left: 'bad', opted_out: 'bad', revoked: 'bad',
   submitted: '', under_review: '', info_requested: 'warn', test_scheduled: '', waitlisted: 'warn', invited: 'warn', on_leave: 'warn',
   graduated: 'neutral', transferred: 'neutral', promoted: 'neutral',
+  available: 'ok', returned: 'neutral', lost: 'bad', damaged: 'warn',
 };
 export function StatusChip({ status }: { status: string }) {
   const t = useT();

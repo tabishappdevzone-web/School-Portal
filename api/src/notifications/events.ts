@@ -55,6 +55,7 @@ export const EVENTS: Record<string, EventPolicy> = {
   APPOINTMENT_REMINDER:    { label: 'Appointment reminder', channels: ['push'], group: 'Meetings' },
   CORRECTION_SUBMITTED:    { label: 'Profile correction requested', channels: ['push'], group: 'Students' },
   CORRECTION_DECISION:     { label: 'Profile correction decision', channels: ['push'], group: 'Students' },
+  LIBRARY_OVERDUE:         { label: 'Library overdue', channels: ['push'], group: 'Learning' },
   URGENT_ANNOUNCEMENT:     { label: 'Urgent announcement', channels: ['push'], group: 'School' },
   MESSAGING_ALERT:         { label: 'Messaging alert (admin)', channels: ['push'], group: 'Admin' },
   OPS_ALERT:               { label: 'System alert (admin)', channels: ['push', 'email'], group: 'Admin' },

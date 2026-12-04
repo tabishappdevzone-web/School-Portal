@@ -7,6 +7,7 @@ import { slotsOn } from '../timetable/timetable.service';
 import { unmarkedSections } from '../attendance/attendance.service';
 import { absentStaff } from '../timetable/substitutions.service';
 import { FeesService } from '../fees/fees.service';
+import { LibraryService } from '../library/library.service';
 
 /**
  * Role dashboards (SRS 5.18). Phase 2 adds attendance, timetable, homework,
@@ -15,7 +16,7 @@ import { FeesService } from '../fees/fees.service';
  */
 @Controller('dashboards')
 export class DashboardController {
-  constructor(private readonly db: Db, private readonly fees: FeesService) {}
+  constructor(private readonly db: Db, private readonly fees: FeesService, private readonly library: LibraryService) {}
 
   @Get('me') @Perm('dashboard.view')
   async me(@Auth() a: AuthCtx) {
@@ -169,6 +170,12 @@ export class DashboardController {
           tiles.push({ key: 'fees', label: 'Fee collected vs due (month)', value: rs(f.month), sub: `of ${rs(f.dueThisMonth)} due · ${f.defaulters.n} defaulters`, link: '/fees/reports' },
             { key: 'heldResults', label: 'Results on hold', value: f.heldResults, link: '/results/holds' });
         }
+      }
+
+      if (a.perms['library.manage']) {
+        const lib = await this.library.dashboardTiles(q, today);
+        if (a.role === 'librarian') tiles.splice(0, tiles.length, ...lib, tiles.find(t => t.key === 'students'));
+        else tiles.push(...lib.slice(1));
       }
 
       const recentApplications = a.perms['admissions.view'] ? await q.many(

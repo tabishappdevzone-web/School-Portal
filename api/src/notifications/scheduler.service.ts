@@ -11,6 +11,7 @@ import { LecturesService } from '../lectures/lectures.service';
 import { ProgressService } from '../progress/progress.service';
 import { OpsService } from '../ops/ops.service';
 import { RetentionService } from '../retention/retention.service';
+import { LibraryService } from '../library/library.service';
 import { metrics } from '../common/ops';
 
 const TICK_MS = 30_000;
@@ -28,7 +29,7 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
 
   constructor(private readonly db: Db, private readonly notifications: NotificationsService, private readonly fees: FeesService,
     private readonly lectures: LecturesService, private readonly progress: ProgressService,
-    private readonly ops: OpsService, private readonly retention: RetentionService) {}
+    private readonly ops: OpsService, private readonly retention: RetentionService, private readonly library: LibraryService) {}
 
   onModuleInit() {
     if (process.env.SCHEDULER === 'off' || config.appRole === 'api') return;
@@ -138,6 +139,11 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
       // Progress report deadline reminders, 3 days and 1 day before (FR-PRG-07)
       if ((force ? force.job === 'progress_reminders' : lp.hour >= 8) && (force || await this.claim(q, tenantId, 'progress_reminders', date))) {
         summary.progressReminders = await this.progress.remind(q, tenantId, date);
+      }
+
+      // Library overdue reminders, once a day from 08:00 (SRS 6.7, FR-LIB-02)
+      if ((force ? force.job === 'library_overdue' : lp.hour >= 8) && (force || await this.claim(q, tenantId, 'library_overdue', date))) {
+        summary.libraryOverdue = await this.library.sendOverdueReminders(q, tenantId, date);
       }
 
       // Retention schedule (SRS 8.5): monthly, at night (02:00 or later), once per school per month

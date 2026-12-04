@@ -67,6 +67,7 @@ npm run dev:web         # 3. web portal on http://localhost:5173
 | Admissions officer | `bfschool` | admissions@brightfuture.edu.pk |
 | Accountant | `bfschool` | accounts@brightfuture.edu.pk |
 | Teacher | `bfschool` | usman@brightfuture.edu.pk |
+| Librarian (issue desk, catalogue, fines) | `bfschool` | librarian@brightfuture.edu.pk |
 | Class teacher of Class 3-A (attendance, diary, leave demo) | `bfschool` | faisal@brightfuture.edu.pk |
 | Teacher **and** parent | `bfschool` | sana@brightfuture.edu.pk |
 | Parent (2 children; Hamza's result is on hold for an unpaid voucher) | `bfschool` | parent@example.pk |
@@ -262,8 +263,8 @@ npm run rotate-keys -- --dry-run
 - **Urdu for school-entered content and server messages**: the whole interface is in Urdu
   (`web/src/i18n-ur.ts`), but notices, diary text and in-app notification text stay in the
   language they were written in. WhatsApp/SMS templates already have Urdu versions.
-- **Release 2 / optional** (SRS 15): library, transport/GPS, quizzes, photo gallery,
-  advanced PTM, payroll/inventory.
+- **Release 2 / optional** (SRS 15), still to come: transport/GPS, quizzes, photo gallery,
+  advanced PTM, payroll/inventory. The library is done (see below).
 
 ### Added in 1.1
 
@@ -277,6 +278,18 @@ npm run rotate-keys -- --dry-run
 | Correction requests (FR-STU-06) | Guardians and students ask for a correction (name, date of birth, gender, guardian email/WhatsApp) with optional proof; the office approves or rejects in People → Correction requests; old and new values kept |
 | Mobile sign-in | New design matching the web: role tiles, live school-code check, show password, "remember this device" (off = session ends when the app closes) |
 | Urdu | Full interface translation (about 1,600 strings) applied in Urdu mode, including status labels and notification settings |
+
+### Release 2: Library (SRS 5.14)
+
+| Area | What it does |
+|---|---|
+| Catalogue (FR-LIB-01) | Title, author, ISBN (check digit validated), publisher, category, language, rack and price; each physical copy gets an accession number (`ACC-00001`); a second record for the same ISBN is refused and the librarian is offered "add copies" instead; copies can be marked damaged or withdrawn; books can be archived with their history kept |
+| Issue and return desk (FR-LIB-02) | Find a student or staff member, see books out, limit and fines; issue by accession number (due date from settings, or chosen); return by accession number with condition; overdue books or unpaid fines block a new issue (switchable) |
+| Renewals, fines, lost books | Renew up to the set limit (not when overdue); fine per day late with an optional cap, worked out on return; lost copy charges the book price (or a standard charge); fines are collected with a receipt (`LIB-2026-0001`) or waived with a reason (audited) |
+| Overdue reminders (SRS 6.7) | Daily at 08:00 to the student and guardians, or the staff member ("Library overdue" event, push by default); run by hand with `POST /admin/jobs/run {"job":"library_overdue"}` |
+| Reports and dashboard | Titles, copies, books out, overdue, issued/returned/lost in a period, fines collected/waived/outstanding, most borrowed, loans by class and category; Librarian dashboard tiles for books issued, overdue and fines due |
+| Families and staff | Library page shows each child's (or the teacher's own) books, due dates, late days, fines and history |
+| Access | `library.manage`: Librarian, School Admin. `library.view`: Principal (read-only). Migration `010_library.sql` |
 
 ## Production notes
 

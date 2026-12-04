@@ -34,3 +34,7 @@ Sign in with email, password and the verification code.
 
 ## Security
 - **Security events** for the school; the Admin handles retention and exports.
+
+## Library (view only)
+**Library** shows the catalogue, books out and overdue, fines and reports (most borrowed, loans by class).
+The librarian and School Admin issue books and settle fines.

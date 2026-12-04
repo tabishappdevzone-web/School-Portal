@@ -594,6 +594,85 @@ try {
     auto: { planner: { planners: 4, submitted: 4, items: 22, done: 18, partly: 3, coveragePercent: 88.6 }, classes: { scheduled: 96, taken: 92, substitutionsTaken: 3 },
       assessments: { homework: 14, examPapers: 0 }, onlineLectures: { held: 1, scheduled: 2 } } }), ct3a.user_id]);
 
+  // ------------------------------------------------------- Library (SRS 5.14, Release 2)
+  // Kiran Shah (Librarian) gets a login; a small catalogue with copies; current, overdue and past loans.
+  const librarianU = await user(t, 'Kiran Shah', { email: 'librarian@brightfuture.edu.pk', mobile: '+923001110005', roles: ['librarian'] });
+  await q(`UPDATE staff SET user_id = $2 WHERE tenant_id = $1 AND full_name = 'Kiran Shah'`, [t, librarianU]);
+  const isbn13 = body => { const d = '978969' + body; const sum = [...d].reduce((n, ch, i) => n + Number(ch) * (i % 2 ? 3 : 1), 0); return d + ((10 - (sum % 10)) % 10); };
+  const BOOKS = [
+    ['Treasure Island', 'Robert Louis Stevenson', 'Fiction', 'English', 'A-1', 450, 3],
+    ["Alice's Adventures in Wonderland", 'Lewis Carroll', 'Fiction', 'English', 'A-1', 400, 2],
+    ['The Jungle Book', 'Rudyard Kipling', 'Fiction', 'English', 'A-1', 420, 2],
+    ['Black Beauty', 'Anna Sewell', 'Fiction', 'English', 'A-2', 380, 2],
+    ['Heidi', 'Johanna Spyri', 'Fiction', 'English', 'A-2', 380, 1],
+    ["Gulliver's Travels", 'Jonathan Swift', 'Fiction', 'English', 'A-2', 450, 1],
+    ['The Secret Garden', 'Frances Hodgson Burnett', 'Fiction', 'English', 'A-3', 420, 2],
+    ['Around the World in Eighty Days', 'Jules Verne', 'Fiction', 'English', 'A-3', 400, 1],
+    ["Aesop's Fables", 'Aesop', 'Stories', 'English', 'B-1', 300, 3],
+    ['Umro Ayyar ki Kahaniyan', 'Traditional', 'Stories', 'Urdu', 'U-1', 250, 2],
+    ['Bang-e-Dra', 'Allama Muhammad Iqbal', 'Poetry', 'Urdu', 'U-2', 600, 1],
+    ['Bachon ki Nazmein', 'Sufi Tabassum', 'Poetry', 'Urdu', 'U-2', 280, 2],
+    ['Stories of the Prophets', 'Ibn Kathir', 'Islamic Studies', 'English', 'I-1', 900, 2],
+    ['Seerat-un-Nabi for Children', 'School Library Edition', 'Islamic Studies', 'Urdu', 'I-1', 500, 2],
+    ['Children’s Encyclopedia of Science', 'School Library Edition', 'Reference', 'English', 'R-1', 2500, 1],
+    ['Junior English Dictionary', 'School Library Edition', 'Reference', 'English', 'R-1', 1200, 2],
+    ['Atlas of Pakistan', 'Survey of Pakistan', 'Reference', 'English', 'R-2', 1500, 1],
+    ['My First Book of Plants', 'School Library Edition', 'Science', 'English', 'S-1', 350, 2],
+    ['Fun with Numbers', 'School Library Edition', 'Mathematics', 'English', 'M-1', 320, 2],
+    ['Computer Basics for Kids', 'School Library Edition', 'Computer', 'English', 'C-1', 550, 1],
+    ['Tales from Pakistan', 'School Library Edition', 'Stories', 'English', 'B-2', 350, 2],
+    ['Urdu Qaida Aur Kahaniyan', 'School Library Edition', 'Stories', 'Urdu', 'U-1', 200, 2],
+  ];
+  let acc = 0;
+  const copiesByTitle = {};
+  for (const [i, [title, author, category, language, rack, price, copies]] of BOOKS.entries()) {
+    const bid = (await one(`INSERT INTO library_book (tenant_id, isbn, title, author, category, language, rack, price, published_year, created_by)
+                            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+      [t, i === 9 || i === 13 ? null : isbn13(String(100000 + i * 731).slice(0, 6)), title, author, category, language, rack, price, 2010 + (i % 14), librarianU])).id;
+    copiesByTitle[title] = [];
+    for (let c = 0; c < copies; c++) {
+      const cid = (await one(`INSERT INTO library_copy (tenant_id, book_id, accession_no, acquired_on) VALUES ($1,$2,$3,'2025-04-01') RETURNING id`,
+        [t, bid, `ACC-${String(++acc).padStart(5, '0')}`])).id;
+      copiesByTitle[title].push({ id: cid, book: bid });
+    }
+  }
+  await counter(t, 'library:accession', acc);
+  const loan = async (title, copyIdx, who, issued, due, ret = null, fine = null) => {
+    const c = copiesByTitle[title][copyIdx];
+    const [kind, id] = who;
+    const lid = (await one(
+      `INSERT INTO library_loan (tenant_id, copy_id, book_id, borrower_kind, student_id, staff_id, issued_on, due_on, returned_on, status, return_condition, issued_by, returned_by,
+                                 fine_amount, fine_status, fine_receipt_no, fine_settled_on, fine_settled_by, fine_waive_reason)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING id`,
+      [t, c.id, c.book, kind, kind === 'student' ? id : null, kind === 'staff' ? id : null, issued, due, ret, ret ? 'returned' : 'issued', ret ? 'ok' : null,
+        librarianU, ret ? librarianU : null, fine?.amount ?? 0, fine?.status ?? 'none', fine?.receipt ?? null, fine?.settled ?? null,
+        fine && fine.status !== 'due' ? librarianU : null, fine?.reason ?? null])).id;
+    if (!ret) await q(`UPDATE library_copy SET status = 'issued' WHERE id = $1`, [c.id]);
+    return lid;
+  };
+  const S = id => ['student', id];
+  // Hamza: one book on time, one overdue (blocks a new issue until returned)
+  await loan('Treasure Island', 0, S(hamza), addD(today, -10), addD(today, 4));
+  await loan('The Jungle Book', 0, S(hamza), addD(today, -20), addD(today, -6));
+  // Zoya: a late return with the fine paid, and one returned on time
+  await loan('Black Beauty', 0, S(zoya), addD(today, -45), addD(today, -31), addD(today, -27), { amount: 20, status: 'paid', receipt: 'LIB-2026-0001', settled: addD(today, -27) });
+  await loan("Aesop's Fables", 0, S(zoya), addD(today, -25), addD(today, -11), addD(today, -12));
+  await counter(t, `library:receipt:${today.slice(0, 4)}`, 1);
+  // Class 3-A: current loans, an unpaid fine, a waived fine, and returned history for the reports
+  const others = c3students.filter(x => x.id !== hamza);
+  await loan('Treasure Island', 1, S(others[0].id), addD(today, -3), addD(today, 11));
+  await loan('Umro Ayyar ki Kahaniyan', 0, S(others[1].id), addD(today, -16), addD(today, -2));
+  await loan("Alice's Adventures in Wonderland", 0, S(others[2].id), addD(today, -30), addD(today, -16), addD(today, -8), { amount: 40, status: 'due' });
+  await loan('The Secret Garden', 0, S(others[3].id), addD(today, -40), addD(today, -26), addD(today, -20), { amount: 30, status: 'waived', settled: addD(today, -20), reason: 'Student was ill (leave on record)' });
+  const histTitles = ["Aesop's Fables", 'Tales from Pakistan', 'Bachon ki Nazmein', 'My First Book of Plants', 'Fun with Numbers', 'Heidi', 'Treasure Island', 'Urdu Qaida Aur Kahaniyan'];
+  for (let i = 0; i < 16; i++) {
+    const issued = addD(today, -60 + i * 3);
+    await loan(histTitles[i % histTitles.length], histTitles[i % histTitles.length] === 'Treasure Island' ? 2 : 1 % copiesByTitle[histTitles[i % histTitles.length]].length,
+      S(others[(i + 4) % others.length].id), issued, addD(issued, 14), addD(issued, 9 + (i % 4)));
+  }
+  // A teacher's loan (staff borrow for 30 days)
+  await loan('Stories of the Prophets', 0, ['staff', teachers[0].id], addD(today, -5), addD(today, 25));
+
   // ------------------------------------------------------- Green Valley School
   const g = (await one(`INSERT INTO tenant (code, name, settings) VALUES ('gvschool', 'Green Valley School', $1) RETURNING id`, [settings('GV')])).id;
   const gc = (await one(`INSERT INTO campus (tenant_id, name) VALUES ($1,'Main Campus') RETURNING id`, [g])).id;

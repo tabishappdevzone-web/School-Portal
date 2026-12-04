@@ -25,6 +25,10 @@
 | Download the admission acknowledgement | On the form's success screen, or **Track application** → **Download acknowledgement (PDF)** |
 | Mute homework/diary/lecture notifications | **Settings → Notifications** (attendance, fee, result and safety messages cannot be muted) |
 
+## Library
+**Library** lists the books each child has borrowed, the date to return them by, and any fine. A reminder
+comes the morning after a book becomes overdue; a fine is added for each day late.
+
 ## Students
 Sign in with your own account to see your timetable, diary, results and progress reports, and to join
 online lectures with one tap (choose **Join audio only** on weak mobile data).
