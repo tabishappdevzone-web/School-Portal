@@ -39,6 +39,7 @@ import { AttemptPage, QuizDetailPage, QuizzesPage } from './pages/Quizzes';
 import { AlbumPage, GalleryPage } from './pages/Gallery';
 import { PtmDayPage, PtmPage } from './pages/PTM';
 import { MyPayslipsPage, PayrollPage, PayrollRunPage } from './pages/Payroll';
+import { InventoryPage } from './pages/Inventory';
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { me, ready } = useAuth();
@@ -106,6 +107,7 @@ function App() {
         <Route path="payroll" element={<PayrollPage />} />
         <Route path="payroll/:id" element={<PayrollRunPage />} />
         <Route path="payslips" element={<MyPayslipsPage />} />
+        <Route path="inventory" element={<InventoryPage />} />
         <Route path="appointments" element={<AppointmentsPage />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="messages/:id" element={<MessagesPage />} />

@@ -11,7 +11,7 @@ const ur: Record<string, string> = {
   'My children': 'میرے بچے', 'My profile': 'میری پروفائل', Overview: 'جائزہ',
   // roles
   super_admin: 'سپر ایڈمن', school_admin: 'اسکول ایڈمن', principal: 'پرنسپل', teacher: 'استاد', accountant: 'اکاؤنٹنٹ',
-  student: 'طالب علم', parent: 'والدین', receptionist: 'داخلہ افسر', librarian: 'لائبریرین', transport_manager: 'ٹرانسپورٹ مینیجر',
+  student: 'طالب علم', parent: 'والدین', receptionist: 'داخلہ افسر', librarian: 'لائبریرین', transport_manager: 'ٹرانسپورٹ مینیجر', store_keeper: 'اسٹور کیپر',
   // common
   Save: 'محفوظ کریں', Cancel: 'منسوخ', Close: 'بند کریں', Edit: 'ترمیم', Add: 'شامل کریں', Search: 'تلاش', Status: 'حیثیت',
   Name: 'نام', Class: 'کلاس', Section: 'سیکشن', Campus: 'کیمپس', Actions: 'اقدامات', Loading: 'لوڈ ہو رہا ہے…', 'No records': 'کوئی ریکارڈ نہیں',

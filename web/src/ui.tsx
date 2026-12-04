@@ -110,7 +110,7 @@ const CHIP: Record<string, string> = {
   graduated: 'neutral', transferred: 'neutral', promoted: 'neutral',
   available: 'ok', returned: 'neutral', lost: 'bad', damaged: 'warn',
   booked: '', attended: 'ok', no_show: 'bad', completed: 'neutral',
-  paid: 'ok', recovered: 'neutral',
+  paid: 'ok', recovered: 'neutral', partly_issued: 'warn',
   open: 'ok', scheduled: '', marked: 'ok', published: 'ok', kept: 'neutral', removed: 'bad', in_progress: 'warn', to_mark: 'warn', not_started: 'neutral',
 };
 export function StatusChip({ status }: { status: string }) {
@@ -232,5 +232,5 @@ export const fmtDateTime = (d?: string | null) => (d ? new Date(d).toLocaleStrin
 export const today = () => new Date().toISOString().slice(0, 10);
 export const roleLabel = (r: string) => ({
   super_admin: 'Super Admin', school_admin: 'School Admin', principal: 'Principal', teacher: 'Teacher', accountant: 'Accountant',
-  student: 'Student', parent: 'Parent', receptionist: 'Admissions Officer', librarian: 'Librarian', transport_manager: 'Transport Manager',
+  student: 'Student', parent: 'Parent', receptionist: 'Admissions Officer', librarian: 'Librarian', transport_manager: 'Transport Manager', store_keeper: 'Store Keeper',
 } as Record<string, string>)[r] ?? r.replace(/_/g, ' ');

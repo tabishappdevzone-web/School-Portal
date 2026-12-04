@@ -13,6 +13,7 @@ import { QuizzesService } from '../quizzes/quizzes.service';
 import { GalleryService } from '../gallery/gallery.service';
 import { PtmService } from '../ptm/ptm.service';
 import { PayrollService } from '../payroll/payroll.service';
+import { InventoryService } from '../inventory/inventory.service';
 
 /**
  * Role dashboards (SRS 5.18). Phase 2 adds attendance, timetable, homework,
@@ -22,7 +23,7 @@ import { PayrollService } from '../payroll/payroll.service';
 @Controller('dashboards')
 export class DashboardController {
   constructor(private readonly db: Db, private readonly fees: FeesService, private readonly library: LibraryService, private readonly transport: TransportService,
-    private readonly quizzes: QuizzesService, private readonly gallery: GalleryService, private readonly ptm: PtmService, private readonly payroll: PayrollService) {}
+    private readonly quizzes: QuizzesService, private readonly gallery: GalleryService, private readonly ptm: PtmService, private readonly payroll: PayrollService, private readonly inventory: InventoryService) {}
 
   @Get('me') @Perm('dashboard.view')
   async me(@Auth() a: AuthCtx) {
@@ -190,6 +191,11 @@ export class DashboardController {
       tiles.push(...(await this.gallery.dashboardTiles(q, a)));
       tiles.push(...(await this.ptm.dashboardTiles(q, a)));
       tiles.push(...(await this.payroll.dashboardTiles(q, a, today)));
+      if (a.perms['inventory.manage'] || a.perms['inventory.approve']) {
+        const inv = await this.inventory.dashboardTiles(q, a);
+        if (a.role === 'store_keeper') tiles.splice(0, tiles.length, ...inv);
+        else tiles.push(...inv.filter(t => t.key !== 'invLow' || a.role === 'school_admin'));
+      }
       if (a.perms['transport.manage']) {
         const trn = await this.transport.dashboardTiles(q, a.tenantId, today);
         if (a.role === 'transport_manager') tiles.splice(0, tiles.length, ...trn, ...tiles.filter(t => t?.key === 'students'));
@@ -205,8 +211,9 @@ export class DashboardController {
            FROM school_class c JOIN section s ON s.class_id = c.id JOIN academic_session se ON se.id = s.session_id AND se.is_active
            LEFT JOIN enrolment e ON e.section_id = s.id AND e.status = 'active'
           GROUP BY c.id, c.name, c.sort_order ORDER BY c.sort_order, c.name`);
-      return { role: a.role, generatedAt, sessionName: n.session_name, tiles, recentApplications, studentsByClass: byClass, unmarkedSections: unmarked.slice(0, 8),
-        absentTeachers: absent, notices, upcomingHolidays: holidays };
+      const store = a.role === 'store_keeper';   // the store keeper's day is the store, not classes and cover
+      return { role: a.role, generatedAt, sessionName: n.session_name, tiles, recentApplications, studentsByClass: store ? [] : byClass, unmarkedSections: store ? [] : unmarked.slice(0, 8),
+        absentTeachers: store ? [] : absent, notices, upcomingHolidays: holidays };
     });
   }
 

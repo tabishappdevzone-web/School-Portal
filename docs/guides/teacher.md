@@ -37,6 +37,12 @@ same way; allow notifications.
   The result reaches the student and parents when every long answer is marked.
 - **Duplicate** reuses a quiz for another section; **Close now** ends it early (open attempts are submitted).
 
+## Store requests
+**Store requests → New request**: choose the items (you see how many are in the store), how many, the purpose and
+when you need them. Small requests go straight to the store; larger ones are approved by the Principal first. You
+are told when the request is approved or rejected and when the items are ready to collect. Cancel a request
+yourself until it is issued.
+
 ## My payslips
 **My payslips** shows your payslip for every month once the salary is paid (you get a notification), with
 earnings, deductions, unpaid days and a PDF. Questions about a payslip go to the accounts office.

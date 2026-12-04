@@ -78,6 +78,10 @@ Legend for tests: `e2e` = Phase 1 file, `p2`…`p5` = phase files in `api/test/`
 | AC-66 | Monthly payroll works out part-month joiners, unpaid absences and advance instalments; adjustments survive recalculation | payroll test "monthly run…" | Prepare last month in parallel with the manual payroll; every net pay matches to the rupee | ☐ |
 | AC-67 | The preparer cannot approve; approved payroll can be sent back or paid; paid is final and recovers advances | payroll test "approve, reopen…" | Accountant prepares, Principal sends back once, then approves and marks paid | ☐ |
 | AC-68 | Staff see only their own payslips and only after payment; bank sheet and register downloads are audited | payroll tests "monthly run…" and "approve, reopen…" | Two teachers compare: each sees only their own; check the audit log for the bank sheet | ☐ |
+| AC-69 | Goods received update stock and the weighted average cost; stock on hand matches a physical count | inventory test "stock on hand…" | Enter last month's supplier invoices; count three shelves and compare | ☐ |
+| AC-70 | Stock never below zero; adjustments need a reason; transfers keep the cost; the ledger cannot be edited | inventory test "issues, returns, adjustments…" | Store keeper corrects a count difference and moves stock to the North Campus store | ☐ |
+| AC-71 | Requests above the limit need approval (not by the requester); part issue when stock is short; requesters see only their own | inventory test "requisitions…" | Teacher requests lab items; Principal approves fewer; store issues part, then closes the rest | ☐ |
+| AC-72 | Daily low-stock alert; consumption report by department matches the issues | inventory test "items, suppliers, stores…" | Compare the month's consumption CSV with the issue register kept by hand | ☐ |
 
 **Phase 5 additions verified automatically:** security headers and error contract, malware scanning,
 security events, health/readiness/metrics, retention with legal holds, student data export, production

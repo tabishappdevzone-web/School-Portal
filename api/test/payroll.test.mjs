@@ -38,7 +38,7 @@ test('salary setup: structures with history, encrypted bank details, advances, a
   const staff = (await api('GET', '/payroll/staff', tok(accountant))).data;
   const active = (await sql(`SELECT count(*)::int AS n FROM portal.staff WHERE status <> 'left'`))[0].n;   // other suites may add staff
   assert.equal(staff.length, active);
-  assert.equal(staff.filter(s => s.basic != null).length, 19, 'every seeded staff member has a salary');
+  assert.equal(staff.filter(s => s.basic != null).length, 20, 'every seeded staff member has a salary');
   const u = staff.find(s => s.name === 'Usman Tariq');
   assert.equal(u.basic, 62000, 'the October raise is in force');
   assert.equal(u.gross, 62000 + 24800 + 5000 + 3000);
@@ -102,7 +102,7 @@ test('monthly run: computed from structures, absences and advances; adjustments 
   decRun = made.data.id;
   const noSalary = (await sql(`SELECT st.full_name FROM portal.staff st WHERE st.status <> 'left'
       AND NOT EXISTS (SELECT 1 FROM portal.salary_structure s WHERE s.staff_id = st.id) ORDER BY 1`)).map(r => r.full_name);
-  assert.equal(made.data.staff, 19);
+  assert.equal(made.data.staff, 20);
   assert.deepEqual([...made.data.missing].sort(), noSalary, 'staff without a salary are listed, not paid');
   assert.equal((await api('POST', '/payroll/runs', { ...tok(admin), body: { month: thisMonth } })).status, 409, 'one live run a month');
 

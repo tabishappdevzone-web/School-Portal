@@ -90,7 +90,7 @@ const FATHER = ['Imran', 'Khalid', 'Tariq', 'Asif', 'Naveed', 'Kamran', 'Shahid'
 const pw = await bcrypt.hash(DEMO_PASSWORD, 10);
 const roleId = async code => (await one(`SELECT id FROM role WHERE code = $1 AND tenant_id IS NULL`, [code])).id;
 const ROLE = {};
-for (const c of ['super_admin', 'school_admin', 'principal', 'teacher', 'accountant', 'student', 'parent', 'receptionist', 'librarian', 'transport_manager']) ROLE[c] = await roleId(c);
+for (const c of ['super_admin', 'school_admin', 'principal', 'teacher', 'accountant', 'student', 'parent', 'receptionist', 'librarian', 'transport_manager', 'store_keeper']) ROLE[c] = await roleId(c);
 
 async function user(tenantId, fullName, { email = null, mobile = null, roles = [], status = 'active', password = true } = {}) {
   const u = await one(
@@ -1051,6 +1051,123 @@ try {
   // A teacher's loan (staff borrow for 30 days)
   await loan('Stories of the Prophets', 0, ['staff', teachers[0].id], addD(today, -5), addD(today, 25));
 
+  // ------------------------------------------------------- Inventory (Release 2, separately approved) — store keeper and the school store
+  const storeU = await user(t, 'Imran Ali', { email: 'store@brightfuture.edu.pk', mobile: '+923001110007', roles: ['store_keeper'] });
+  const storeStaff = (await one(
+    `INSERT INTO staff (tenant_id, user_id, campus_id, employee_no, full_name, designation, department, gender, joining_date, qualification)
+     VALUES ($1,$2,$3,$4,'Imran Ali','Store Keeper','Administration','male','2024-08-01','B.Com.') RETURNING id`, [t, storeU, main, `EMP-${String(++emp).padStart(4, '0')}`])).id;
+  await counter(t, 'employee_no', emp);
+  {
+    const L = {
+      main: (await one(`INSERT INTO inv_location (tenant_id, name, campus_id) VALUES ($1,'Main store',$2) RETURNING id`, [t, main])).id,
+      north: (await one(`INSERT INTO inv_location (tenant_id, name, campus_id) VALUES ($1,'North Campus store',$2) RETURNING id`, [t, north])).id,
+    };
+    const SUP = {};
+    for (const [k, name, person, phone, address, ntn] of [
+      ['noor', 'Al-Noor Stationers', 'Shahid Mehmood', '+92 42 3723 1100', 'Urdu Bazaar, Lahore', '3520112-4'],
+      ['clean', 'CleanPro Supplies', 'Asma Tariq', '+92 300 8456712', 'Township, Lahore', null],
+      ['sci', 'Scientific Traders', 'Naveed Akram', '+92 42 3631 4422', 'Nisbat Road, Lahore', '1234567-8'],
+      ['sport', 'Sports Point', 'Waqas Butt', '+92 321 4567890', 'Liberty Market, Lahore', null]]) {
+      SUP[k] = (await one(`INSERT INTO inv_supplier (tenant_id, name, contact_person, phone, address, ntn) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [t, name, person, phone, address, ntn])).id;
+    }
+    const I = {};
+    for (const [code, name, category, unit, reorder] of [
+      ['STA-001', 'Whiteboard marker (box of 10)', 'Stationery', 'box', 10], ['STA-002', 'A4 paper (500 sheets)', 'Stationery', 'ream', 20],
+      ['STA-003', 'Dustless chalk (box of 100)', 'Stationery', 'box', 5], ['STA-004', 'Attendance register', 'Stationery', 'pcs', 5],
+      ['STA-005', 'Ball pens (box of 50)', 'Stationery', 'box', 4], ['STA-006', 'Stapler pins (box)', 'Stationery', 'box', 10],
+      ['STA-007', 'Glue stick', 'Stationery', 'pcs', 20], ['PRN-001', 'Printer toner HP 85A', 'Printing', 'pcs', 2],
+      ['CLN-001', 'Floor cleaner', 'Cleaning', 'litre', 10], ['CLN-002', 'Liquid hand wash', 'Cleaning', 'litre', 5],
+      ['CLN-003', 'Tissue rolls (pack of 12)', 'Cleaning', 'packet', 6], ['LAB-001', 'Test tubes (pack of 12)', 'Science lab', 'pack', 3],
+      ['LAB-002', 'Litmus paper (pack)', 'Science lab', 'pack', 5], ['SPT-001', 'Football (size 5)', 'Sports', 'pcs', 2],
+      ['SPT-002', 'Cricket tape ball', 'Sports', 'pcs', 12], ['ART-001', 'Chart paper', 'Art & craft', 'sheet', 50],
+      ['FAD-001', 'Bandage roll', 'First aid', 'pcs', 10], ['FAD-002', 'Antiseptic liquid (500 ml)', 'First aid', 'bottle', 3]]) {
+      I[code] = (await one(`INSERT INTO inv_item (tenant_id, code, name, category, unit, reorder_level) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [t, code, name, category, unit, reorder])).id;
+    }
+    const stock = {};   // `${item}|${loc}` → { qty, avg }
+    const r4 = n => Math.round(n * 10000) / 10000;
+    const mv = async (code, loc, qty, kind, at, o = {}) => {
+      const k = `${I[code]}|${loc}`, s = (stock[k] ??= { qty: 0, avg: 0 });
+      let unit = s.avg;
+      const after = Math.round((s.qty + qty) * 100) / 100;
+      if (after < 0) throw new Error(`seed inventory below zero: ${code}`);
+      if (qty > 0 && o.cost != null) { unit = o.cost; s.avg = r4((s.qty * s.avg + qty * unit) / after); }
+      s.qty = after;
+      await q(`INSERT INTO inv_movement (tenant_id, item_id, location_id, kind, qty, unit_cost, value, balance_after, receipt_id, requisition_id, issued_to_staff_id, department, transfer_id, reason, created_by, created_at)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+        [t, I[code], loc, kind, qty, unit, Math.round(qty * unit * 100) / 100, after, o.receipt ?? null, o.req ?? null, o.staff ?? null, o.dept ?? null, o.transfer ?? null, o.reason ?? null, o.by ?? storeU, at]);
+      return unit;
+    };
+    let grn = 0;
+    const receive = async (sup, loc, on, invoice, lines) => {
+      const total = lines.reduce((n, [, qn, c]) => n + qn * c, 0);
+      const r = (await one(`INSERT INTO inv_receipt (tenant_id, receipt_no, supplier_id, location_id, received_on, invoice_no, total, created_by, created_at)
+                            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`, [t, `GRN-2026-${String(++grn).padStart(4, '0')}`, SUP[sup], loc, on, invoice, total, storeU, utc(on, '11:00')])).id;
+      for (const [code, qn, c] of lines) await mv(code, loc, qn, 'receive', utc(on, '11:00'), { cost: c, receipt: r });
+    };
+    await receive('noor', L.main, '2026-09-02', 'AN-7781', [['STA-001', 40, 850], ['STA-002', 60, 1650], ['STA-003', 20, 420], ['STA-004', 30, 380], ['STA-005', 10, 1250],
+      ['STA-006', 25, 90], ['STA-007', 60, 75], ['ART-001', 300, 18]]);
+    await receive('clean', L.main, '2026-09-05', 'CP-2210', [['CLN-001', 40, 320], ['CLN-002', 20, 450], ['CLN-003', 15, 980]]);
+    await receive('sci', L.main, '2026-09-10', 'ST-0915', [['LAB-001', 8, 450], ['LAB-002', 12, 160], ['FAD-001', 30, 60], ['FAD-002', 8, 390], ['PRN-001', 4, 6800]]);
+    await receive('sport', L.main, '2026-09-12', null, [['SPT-001', 6, 2400], ['SPT-002', 36, 120]]);
+    await receive('noor', L.main, '2026-11-03', 'AN-8120', [['STA-001', 20, 900], ['STA-002', 40, 1700]]);   // prices up: average moves
+    // Transfer to the North Campus store
+    const tid = crypto.randomUUID();
+    for (const [code, qn] of [['STA-001', 12], ['STA-002', 20], ['STA-003', 6], ['CLN-001', 10]]) {
+      const c = await mv(code, L.main, -qn, 'transfer', utc('2026-09-15', '09:30'), { transfer: tid, reason: 'Start of term stock for North Campus' });
+      await mv(code, L.north, qn, 'transfer', utc('2026-09-15', '09:30'), { transfer: tid, cost: c, reason: 'Start of term stock for North Campus' });
+    }
+    // Requisitions and issues over the term
+    let reqN = 0;
+    const T = name => teachers.find(x => x.name === name).id;
+    const userOf = async staffId => (await one(`SELECT user_id FROM staff WHERE id = $1`, [staffId])).user_id;
+    const deptOf = async staffId => (await one(`SELECT department FROM staff WHERE id = $1`, [staffId])).department;
+    const requisition = async (staffId, purpose, on, status, lines, o = {}) => {
+      const u = await userOf(staffId);
+      const est = lines.reduce((n, [code, qn]) => n + qn * (stock[`${I[code]}|${L.main}`]?.avg ?? 0), 0);
+      const r = (await one(
+        `INSERT INTO inv_requisition (tenant_id, req_no, requested_by, staff_id, location_id, purpose, needed_by, status, needs_approval, est_value, decided_by, decided_at, decision_note, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14) RETURNING id`,
+        [t, `REQ-2026-${String(++reqN).padStart(4, '0')}`, u, staffId, L.main, purpose, o.neededBy ?? null, status, est > 5000, Math.round(est * 100) / 100,
+          o.decidedBy ?? null, o.decidedBy ? utc(on, '12:00') : null, o.note ?? null, utc(on, '09:00')])).id;
+      for (const [code, qn, issued = 0] of lines) {
+        await q(`INSERT INTO inv_requisition_line (tenant_id, requisition_id, item_id, qty_requested, qty_approved, qty_issued) VALUES ($1,$2,$3,$4,$5,$6)`,
+          [t, r, I[code], qn, ['pending', 'rejected'].includes(status) ? null : qn, issued]);
+        if (issued) await mv(code, L.main, -issued, 'issue', utc(on, '13:00'), { req: r, staff: staffId, dept: await deptOf(staffId) });
+      }
+      return r;
+    };
+    // History: issued requests and counter issues through the term
+    const months = ['2026-09-08', '2026-09-22', '2026-10-06', '2026-10-20', '2026-11-04', '2026-11-18'];
+    for (const [i, d] of months.entries()) {
+      const who = teachers[(i * 3) % teachers.length].id;
+      await requisition(who, 'Markers and registers for my classes', d, 'issued', [['STA-001', 2, 2], ['STA-004', 1, 1], ['STA-007', 4, 4]]);
+      await mv('STA-002', L.main, -6, 'issue', utc(addD(d, 1), '10:00'), { dept: 'Administration', reason: 'Office printing' });
+      if (i % 3 === 2) await mv('PRN-001', L.main, -1, 'issue', utc(addD(d, 1), '10:05'), { dept: 'Administration', reason: 'Office printer' });
+      await mv('CLN-001', L.main, -4, 'issue', utc(addD(d, 2), '08:30'), { dept: 'Maintenance', reason: 'Cleaning staff' });
+      await mv('CLN-002', L.main, -3, 'issue', utc(addD(d, 2), '08:35'), { dept: 'Maintenance', reason: 'Washrooms' });
+      await mv('CLN-003', L.main, -2, 'issue', utc(addD(d, 2), '08:40'), { dept: 'Maintenance', reason: 'Washrooms' });
+    }
+    await requisition(T('Amna Javed'), 'Science practicals for Class 7', '2026-10-01', 'issued', [['LAB-001', 4, 4], ['LAB-002', 6, 6]]);
+    await requisition(T('Zahid Hussain'), 'Inter-house football match', '2026-10-12', 'issued', [['SPT-001', 2, 2], ['SPT-002', 12, 12]]);
+    await mv('STA-001', L.main, -2, 'issue', utc('2026-11-25', '10:00'), { staff: T('Usman Tariq'), dept: 'Teaching', reason: 'Exam invigilation' });
+    await mv('ART-001', L.main, -120, 'issue', utc('2026-11-10', '10:00'), { dept: 'Teaching', reason: 'Science fair charts' });
+    await mv('FAD-001', L.main, -22, 'issue', utc('2026-11-12', '10:00'), { dept: 'Administration', reason: 'First aid boxes refilled' });
+    await mv('FAD-002', L.main, -3, 'issue', utc('2026-11-12', '10:05'), { dept: 'Administration', reason: 'First aid boxes refilled' });
+    // A return and an adjustment after the count
+    await mv('SPT-002', L.main, 3, 'return', utc('2026-10-15', '12:00'), { staff: T('Zahid Hussain'), dept: 'Teaching', reason: 'Not used in the match' });
+    await mv('LAB-001', L.main, -1, 'adjust', utc('2026-11-28', '15:00'), { reason: 'Broken in the lab (stock count 28 Nov)' });
+    // Open requests: one waiting for the Principal (above Rs 5,000), one approved waiting for the store, one rejected
+    await requisition(T('Amna Javed'), 'Class 8 chemistry practical exam', addD(today, -1), 'pending', [['LAB-001', 8], ['LAB-002', 10]], { neededBy: addD(today, 6) });
+    await requisition(T('Sana Malik'), 'Chart paper and markers for the class display board', addD(today, -2), 'approved', [['ART-001', 30], ['STA-001', 2], ['STA-007', 6]]);
+    await requisition(T('Rabia Iqbal'), 'New footballs for the PE period', addD(today, -12), 'rejected', [['SPT-001', 4]], { decidedBy: principalU, note: 'Two footballs were issued last month; use those first.' });
+    for (const [k, s] of Object.entries(stock)) {
+      const [item, loc] = k.split('|');
+      await q(`INSERT INTO inv_stock (tenant_id, item_id, location_id, qty, avg_cost) VALUES ($1,$2,$3,$4,$5)`, [t, item, loc, s.qty, s.avg]);
+    }
+    await counter(t, 'inv_grn_2026', grn);
+    await counter(t, 'inv_req_2026', reqN);
+  }
+
   // ------------------------------------------------------- Payroll (Release 2, separately approved)
   {
     const HEADS = [['BASIC', 'Basic pay', 'earning', true, 1], ['HOUSE_RENT', 'House rent allowance', 'earning', false, 10],
@@ -1062,7 +1179,7 @@ try {
       HD[code] = { id: (await one(`INSERT INTO pay_head (tenant_id, code, name, kind, system, sort_order) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [t, code, name, kind, system, sort])).id, kind };
     }
     const BASIC = { 'Principal': 180000, 'School Coordinator': 120000, 'Accountant': 85000, 'Admissions Officer': 60000, 'Senior Teacher': 75000,
-      'Subject Teacher': 55000, 'Office Assistant': 35000, 'Librarian': 45000, 'Transport Manager': 50000 };
+      'Subject Teacher': 55000, 'Office Assistant': 35000, 'Librarian': 45000, 'Transport Manager': 50000, 'Store Keeper': 42000 };
     const TAX = { 'Principal': 14500, 'School Coordinator': 6200, 'Accountant': 1800, 'Senior Teacher': 950 };
     const BANKS = ['Meezan Bank', 'HBL', 'Allied Bank', 'Bank Alfalah'];
     const r2 = n => Math.round(n * 100) / 100;

@@ -39,3 +39,6 @@ staff member). Parents and teachers see their own books under **Library**.
 
 ## My payslips
 **My payslips** shows your own payslip for every paid month, with a PDF. Questions go to the accounts office.
+
+## Store requests
+**Store requests → New request** asks the school store for supplies; you are told when they are ready to collect.

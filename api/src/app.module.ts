@@ -66,18 +66,20 @@ import { PtmService } from './ptm/ptm.service';
 import { PtmController } from './ptm/ptm.controller';
 import { PayrollService } from './payroll/payroll.service';
 import { PayrollController } from './payroll/payroll.controller';
+import { InventoryService } from './inventory/inventory.service';
+import { InventoryController } from './inventory/inventory.controller';
 
 @Module({
   controllers: [
     HealthController, AuthController, SetupController, UsersController, FilesController, StaffController,
     StudentsController, AdmissionsController, DashboardController, PlatformController, ImportsController, AuditController,
     NotificationsController, TimetableController, AttendanceController, DiaryController, CommunicationController, FeesController, ResultsController,
-    IntegrationsController, LecturesController, ProgressController, OpsController, RetentionController, RecordsController, LibraryController, TransportController, QuizzesController, GalleryController, PtmController, PayrollController,
+    IntegrationsController, LecturesController, ProgressController, OpsController, RetentionController, RecordsController, LibraryController, TransportController, QuizzesController, GalleryController, PtmController, PayrollController, InventoryController,
   ],
   providers: [
     Db, MessagingService, AuthService, SetupService, UsersService, FilesService, StaffService, StudentsService, AdmissionsService,
     NotificationsService, TimetableService, SubstitutionsService, AttendanceService, LeaveService, DiaryService, PlannerService,
-    NoticesService, MeetingsService, MessagesService, SchedulerService, FeesService, ResultsService, IntegrationsService, LecturesService, ProgressService, OpsService, RetentionService, RecordsService, LibraryService, TransportService, QuizzesService, GalleryService, PtmService, PayrollService,
+    NoticesService, MeetingsService, MessagesService, SchedulerService, FeesService, ResultsService, IntegrationsService, LecturesService, ProgressService, OpsService, RetentionService, RecordsService, LibraryService, TransportService, QuizzesService, GalleryService, PtmService, PayrollService, InventoryService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
 })

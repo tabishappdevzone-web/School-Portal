@@ -16,7 +16,7 @@ const ROLE_CARDS: { id: PortalRole; icon: string; title: string; text: string }[
 ];
 /** Which signed-in roles each tile prefers, so a teacher who is also a parent lands in the right view. */
 const ROLE_CODES: Record<PortalRole, string[]> = {
-  admin: ['super_admin', 'school_admin', 'principal', 'accountant', 'receptionist', 'librarian', 'transport_manager'],
+  admin: ['super_admin', 'school_admin', 'principal', 'accountant', 'receptionist', 'librarian', 'transport_manager', 'store_keeper'],
   teacher: ['teacher'], student: ['student'], parent: ['parent'],
 };
 

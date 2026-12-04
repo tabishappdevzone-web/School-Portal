@@ -69,6 +69,7 @@ npm run dev:web         # 3. web portal on http://localhost:5173
 | Teacher | `bfschool` | usman@brightfuture.edu.pk |
 | Librarian (issue desk, catalogue, fines) | `bfschool` | librarian@brightfuture.edu.pk |
 | Transport Manager (routes, vehicles, student transport) | `bfschool` | transport@brightfuture.edu.pk |
+| Store Keeper (school store: stock, goods received, staff requests) | `bfschool` | store@brightfuture.edu.pk |
 | Class teacher of Class 3-A (attendance, diary, leave demo) | `bfschool` | faisal@brightfuture.edu.pk |
 | Teacher **and** parent | `bfschool` | sana@brightfuture.edu.pk |
 | Parent (2 children; Hamza's result is on hold for an unpaid voucher) | `bfschool` | parent@example.pk |
@@ -133,7 +134,9 @@ hiding photos from families, teacher album flow with approval, consent versions,
 reported photos) and PTM days (booking rules and clashes, teacher schedule and running late,
 shared notes and ratings, office planning and reports, booking window and reminders) and payroll
 (salary history, encrypted bank details, advances, absence deductions, adjustments kept on recalculation,
-maker-checker approval, payslips only to their owner once paid) — **103 tests in total**.
+maker-checker approval, payslips only to their owner once paid) and inventory (weighted average cost,
+stock never below zero, append-only ledger, transfers, requests with approval above the limit and partial issue,
+reports and low-stock alerts) — **107 tests in total**.
 
 The demo data is generated relative to today's date: one teacher (Kamran Akhtar)
 is absent today so substitutions can be shown, and today's attendance is left
@@ -273,8 +276,8 @@ npm run rotate-keys -- --dry-run
 - **Urdu for school-entered content and server messages**: the whole interface is in Urdu
   (`web/src/i18n-ur.ts`), but notices, diary text and in-app notification text stay in the
   language they were written in. WhatsApp/SMS templates already have Urdu versions.
-- **Release 2 / optional** (SRS 15), still to come: inventory. Library, transport, quizzes,
-  the photo gallery, PTM days (advanced PTM) and payroll are done (see below).
+- **Release 2 / optional** (SRS 15): all done — library, transport, quizzes, the photo gallery,
+  PTM days (advanced PTM), payroll and inventory (see below).
 
 ### Added in 1.1
 
@@ -372,6 +375,22 @@ leave balances or tax filing.
 | Outputs | **Bank sheet** (CSV with full account numbers, bank-paid staff, approved or paid months only) and **Register** (one column per pay head); both downloads are audited. Payslip PDF with earnings, deductions, days payable, unpaid days and the account's last 4 digits |
 | Staff | **My payslips** for every staff member with a login: their own payslips of paid months only, with the PDF |
 | Access | `payroll.manage`: Accountant, School Admin. `payroll.approve`: Principal, School Admin. `payroll.payslips` (own): every staff role. Salary data is Confidential; bank account numbers are Restricted. Migration `015_payroll.sql` |
+
+### Release 2: Inventory
+
+Like payroll, inventory is in SRS 15 "if separately approved" with no functional requirements, so the scope below
+was set during the build: the school's store of consumables (stationery, cleaning, lab, sports, printing, first aid).
+A fixed-asset register (furniture, computers, depreciation) and purchase orders are not part of it.
+
+| Area | What it does |
+|---|---|
+| Items and stores | Items with a code, category, unit and reorder level. Stock is held per store (a school starts with **Main store**; add one per campus or a lab store). A store with stock in it cannot be closed |
+| Stock ledger | Every change of stock is a ledger line, never edited or deleted (the database refuses it): **received** from a supplier (goods received note with invoice number and unit costs), **issued**, **returned**, **adjusted** (always with a reason: stock count, breakage, expiry) and **transferred** between stores. Stock never goes below zero. Cost is the **weighted average**: receipts at a new price move it; issues, returns and transfers use it |
+| Staff requests | Staff with a login (teachers, office, library, transport, accounts) ask for items with a purpose and a date. A request worth up to the school's limit (Rs 5,000 by default, at average cost) goes straight to the store; above it the Principal or School Admin approves (possibly fewer than asked) or rejects with a reason, never their own request. The store keeper issues it in full or in part (**partly issued** until the rest arrives or the request is closed). Requesters see quantities in stock but not costs, and only their own requests |
+| Counter issues | Items handed over without a written request (cleaning supplies to maintenance, office paper) are issued to a staff member or a department |
+| Alerts and dashboards | One low-stock alert a day to the store (from 08:00). Notifications: **Store request to approve or issue**, **approved, rejected or cancelled**, **Store items ready**. Dashboard tiles: store keeper — requests to issue, items low in stock; Principal / School Admin — requests to approve |
+| Reports | Stock on hand per store with value (CSV); consumption in a period by department, staff member or item (issues less returns, CSV); goods received by supplier; stock ledger per item (CSV); supplier list with spend in the last 12 months |
+| Access | New role **Store Keeper**: `inventory.manage` and `inventory.view`. School Admin: manage, view and `inventory.approve`. Principal: view and approve. Accountant: view and request. Teacher, Receptionist, Librarian, Transport Manager: `inventory.request` (own). Migration `016_inventory.sql` |
 
 ## Production notes
 

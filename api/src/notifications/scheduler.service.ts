@@ -15,6 +15,7 @@ import { LibraryService } from '../library/library.service';
 import { TransportService } from '../transport/transport.service';
 import { QuizzesService } from '../quizzes/quizzes.service';
 import { PtmService } from '../ptm/ptm.service';
+import { InventoryService } from '../inventory/inventory.service';
 import { metrics } from '../common/ops';
 
 const TICK_MS = 30_000;
@@ -34,7 +35,7 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
     private readonly lectures: LecturesService, private readonly progress: ProgressService,
     private readonly ops: OpsService, private readonly retention: RetentionService, private readonly library: LibraryService,
     private readonly transport: TransportService,
-    private readonly quizzes: QuizzesService, private readonly ptm: PtmService) {}
+    private readonly quizzes: QuizzesService, private readonly ptm: PtmService, private readonly inventory: InventoryService) {}
 
   onModuleInit() {
     if (process.env.SCHEDULER === 'off' || config.appRole === 'api') return;
@@ -159,6 +160,11 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
       // Transport: document expiry warnings, forgotten trips closed, old bus locations deleted (FR-TRN-03), from 07:00
       if ((force ? force.job === 'transport_daily' : lp.hour >= 7) && (force || await this.claim(q, tenantId, 'transport_daily', date))) {
         summary.transport = await this.transport.daily(q, tenantId, date);
+      }
+
+      // Inventory: one low-stock alert a day to the store, from 08:00
+      if ((force ? force.job === 'inventory_low' : lp.hour >= 8) && (force || await this.claim(q, tenantId, 'inventory_low', date))) {
+        summary.inventoryLow = await this.inventory.lowStockDaily(q, tenantId, date);
       }
 
       // Retention schedule (SRS 8.5): monthly, at night (02:00 or later), once per school per month

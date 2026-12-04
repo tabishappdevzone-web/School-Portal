@@ -47,6 +47,13 @@ The librarian and School Admin issue books and settle fines.
   advances are recorded as recovered. Paid cannot be undone.
 - **Staff salaries** and **Advances** are view only for you; **My payslips** has your own.
 
+## Store requests (inventory)
+Staff requests worth more than the school's limit (Rs 5,000 by default) wait for you: the dashboard shows
+**Store requests to approve**. Open **Inventory → Requests**, check the purpose and the quantities (you can approve
+fewer than asked), then **Approve** or **Reject** with a reason. The store keeper then issues the items. You cannot
+approve your own request. **Stock** and **Reports → Consumption** show what the store holds and what each
+department uses.
+
 ## PTM days
 - **PTM days → New PTM day**: date, hours, minutes per meeting, break, sections and the booking window. The draft
   lists the teachers who will take part. **Publish** creates their slots and tells families and teachers; times

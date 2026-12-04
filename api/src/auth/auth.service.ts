@@ -14,7 +14,7 @@ import { invalidateUserSessions } from './auth.guard';
 import crypto from 'node:crypto';
 
 const ROLE_PRIORITY = ['super_admin', 'school_admin', 'principal', 'accountant', 'receptionist', 'teacher',
-  'librarian', 'transport_manager', 'parent', 'student'];
+  'librarian', 'transport_manager', 'store_keeper', 'parent', 'student'];
 
 export interface Meta { ip: string | null; requestId: string; userAgent?: string }
 type UserRoleRow = { code: string; name: string; campus_id: string | null };

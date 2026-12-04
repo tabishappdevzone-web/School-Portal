@@ -46,6 +46,11 @@ like the Principal, but never a payroll they prepared or last recalculated thems
 holds the school's own allowances and deductions and how unpaid absences are worked out. Check staff attendance is
 marked before the month's payroll: days marked absent (not on approved leave) are deducted.
 
+## Inventory
+The School Admin can do everything the store keeper does (see the Store Keeper guide) and approves requests like
+the Principal. Under **Stores & settings** set the approval limit (requests above it need approval; 0 means every
+request does) and add a store per campus. Give the store keeper the **Store Keeper** role under **Users**.
+
 ## PTM days
 The School Admin and the admissions office plan PTM days and book for families exactly as the Principal does
 (see the Principal guide). Before publishing, check that class teachers and subject teachers are assigned in

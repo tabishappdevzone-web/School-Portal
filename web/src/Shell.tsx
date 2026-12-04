@@ -59,6 +59,7 @@ export default function Shell() {
       { to: '/library', label: t('Library'), icon: 'i-book', show: can('library.manage', 'library.view') || ['parent', 'student', 'teacher'].includes(me.activeRole) },
       { to: '/transport', label: t('Transport'), icon: 'i-bus', show: can('transport.manage', 'transport.view') || ['parent', 'student'].includes(me.activeRole) },
       { to: '/payroll', label: t('Payroll'), icon: 'i-card', show: can('payroll.manage', 'payroll.approve') },
+      { to: '/inventory', label: can('inventory.manage', 'inventory.view', 'inventory.approve') ? t('Inventory') : t('Store requests'), icon: 'i-tag', show: can('inventory.manage', 'inventory.view', 'inventory.approve', 'inventory.request') },
       { to: '/payslips', label: t('My payslips'), icon: 'i-file', show: can('payroll.payslips') },
       { to: '/results/holds', label: t('Held results'), icon: 'i-lock', show: can('results.release', 'fees.manage') && !can('exams.manage', 'results.publish') },
     ]],

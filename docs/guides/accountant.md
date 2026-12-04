@@ -28,6 +28,11 @@ Sign in with email, password and the verification code.
 - After approval: **Bank sheet** for the bank transfer and **Register** for the file. Once the bank confirms, the
   approver marks the payroll paid and staff see their payslips under **My payslips**.
 
+## Inventory (view)
+**Inventory** shows stock on hand with its value at average cost, goods received from each supplier with invoice
+numbers, and **Reports → Consumption** by department for the month (CSV). You can also request items for the
+accounts office like any staff member.
+
 ## Checking and reporting
 - **Reconciliation**: payments pending over 30 minutes, failed, unallocated money, webhook problems, possible duplicates, totals per channel. Pending payments are also re-checked with the provider automatically.
 - **Reports**: daily collections, by fee head, by class, defaulters — on screen, PDF or Excel (CSV).

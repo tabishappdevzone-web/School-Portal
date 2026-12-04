@@ -7,7 +7,7 @@ import { Card, Empty, ErrorBox, fmtDate, fmtDateTime, Icon, Loading, PageHead, r
 const TILE_ICON: Record<string, string> = {
   students: 'i-users', staff: 'i-briefcase', newApplications: 'i-user-plus', pendingApplications: 'i-clipboard', sections: 'i-layers',
   invited: 'i-mail', attendance: 'i-check-cal', fees: 'i-wallet', heldResults: 'i-award', tenants: 'i-building', activeTenants: 'i-check',
-  homework: 'i-book', dues: 'i-wallet', results: 'i-award', timetable: 'i-calendar', payroll: 'i-card', payrollApprove: 'i-card',
+  homework: 'i-book', dues: 'i-wallet', results: 'i-award', timetable: 'i-calendar', payroll: 'i-card', payrollApprove: 'i-card', invIssue: 'i-tag', invLow: 'i-alert', invApprove: 'i-tag',
 };
 
 function Tiles({ tiles }: { tiles: any[] }) {
