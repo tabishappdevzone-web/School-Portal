@@ -38,3 +38,7 @@ Sign in with email, password and the verification code.
 ## Library (view only)
 **Library** shows the catalogue, books out and overdue, fines and reports (most borrowed, loans by class).
 The librarian and School Admin issue books and settle fines.
+
+## Quizzes (view only)
+**Quizzes** shows every teacher's quizzes (drafts, scheduled, open and closed) with results: submissions,
+averages, answers waiting for marking and how each question went. Teachers build, publish and mark them.

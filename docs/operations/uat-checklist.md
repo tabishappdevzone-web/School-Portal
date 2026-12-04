@@ -62,6 +62,10 @@ Legend for tests: `e2e` = Phase 1 file, `p2`…`p5` = phase files in `api/test/`
 | AC-50 | Transport fare appears on the voucher (stop fare or route fee) and in the transport fee report | transport test "transport fare goes on the fee voucher…" | Generate next month's vouchers; compare with the route list | ☐ |
 | AC-51 | Live location stays off until the School Admin records the review; recorded only during a run; families see their bus | transport test "live location stays off…" | Pilot with one van and the tracker provider on staging | ☐ |
 | AC-52 | Route alert reaches guardians of riders; expiring vehicle/driver documents warned | transport test "route alerts reach guardians…" | Send "running late" for one route; check a parent's phone | ☐ |
+| AC-53 | Teacher can set a quiz only for own sections and subject; questions lock once published; students and parents are told | quizzes test "teacher builds a quiz…" | Build a 5-question quiz for one section; try another teacher's section | ☐ |
+| AC-54 | Student paper has no answer keys; answers survive a reload; auto marking plus teacher marking of long answers; one attempt enforced | quizzes test "student attempt…" | Take a quiz on a phone, reload midway, submit; mark the long answer | ☐ |
+| AC-55 | Time limit enforced by the server: late answers are not accepted and the saved ones are submitted | quizzes test "deadline is enforced…" | Start a 1-minute quiz, close the browser, check the result after it ends | ☐ |
+| AC-56 | "After close" results stay hidden until the quiz closes; parents and Principal see results; per-question report | quizzes tests "results after close…" and "oversight and reports…" | Close a quiz early; check the parent's view and the teacher's results tab | ☐ |
 
 **Phase 5 additions verified automatically:** security headers and error contract, malware scanning,
 security events, health/readiness/metrics, retention with legal holds, student data export, production

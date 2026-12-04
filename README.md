@@ -123,8 +123,12 @@ Phase 5 tests cover security headers and the error contract, an injection probe,
 malware scanning (EICAR), security events for lockouts / unknown accounts /
 refused requests, health/readiness/metrics and the platform operations view,
 retention preview / legal holds / runs, student data export, the production
-start-up checks, key-versioned encryption, and the fee-arrears import —
-**69 tests in total**.
+start-up checks, key-versioned encryption, and the fee-arrears import.
+Release 1.1 and 2 tests cover records and certificates, the library (issue, return,
+renewals, fines, lost books, reports), transport (seats, date-aware assignments,
+fares on vouchers, live location behind the review, route alerts) and quizzes
+(teacher scope, locked papers, no answer keys before results, server-side deadline,
+teacher marking, results after close, oversight) — **90 tests in total**.
 
 The demo data is generated relative to today's date: one teacher (Kamran Akhtar)
 is absent today so substitutions can be shown, and today's attendance is left
@@ -264,8 +268,8 @@ npm run rotate-keys -- --dry-run
 - **Urdu for school-entered content and server messages**: the whole interface is in Urdu
   (`web/src/i18n-ur.ts`), but notices, diary text and in-app notification text stay in the
   language they were written in. WhatsApp/SMS templates already have Urdu versions.
-- **Release 2 / optional** (SRS 15), still to come: quizzes, photo gallery, advanced PTM,
-  payroll/inventory. Library and transport are done (see below).
+- **Release 2 / optional** (SRS 15), still to come: photo gallery, advanced PTM,
+  payroll/inventory. Library, transport and quizzes are done (see below).
 
 ### Added in 1.1
 
@@ -303,6 +307,21 @@ npm run rotate-keys -- --dry-run
 | Live bus location (FR-TRN-03) | Off by default. Only the School Admin can turn it on, after writing down the safety and consent review (kept with the setting and audited). A GPS tracker or driver app posts to `POST /api/v1/transport/tracker?t=<school id>` with header `X-Tracker-Key` (one key per vehicle, shown once, revocable): `start`, `ping` (lat/lng) and `end`. Location is accepted only during a run; guardians of riders see the last position with a map link; points are deleted after the retention period (30 days by default) and runs left open are closed after 4 hours |
 | Daily job | 07:00: fitness, insurance and licence expiry warnings to transport managers (30 days ahead and on expiry), forgotten runs closed, old location points deleted; run by hand with `POST /admin/jobs/run {"job":"transport_daily"}` |
 | Access | `transport.manage`: Transport Manager, School Admin. `transport.view`: Principal, Accountant. Families see their child's route under **Transport**. Migration `011_transport.sql` |
+
+### Release 2: Online quizzes
+
+The SRS lists quizzes as an optional Release 2 module without functional requirements, so the
+scope below was set during the build, following how diary, homework and results already work.
+
+| Area | What it does |
+|---|---|
+| Building a quiz | A subject teacher (or the class teacher) picks the subject and one or more of their sections, sets the open and close time, an optional time limit (1–300 minutes), attempts (1–5), shuffling of questions and options, and when results appear (on submit, or after the quiz closes). Questions: single choice, multiple choice (all and only the right options for full marks), true/false, short answer (accepted answers, ignoring capitals and extra spaces) and long answer (teacher marks). Each question has marks and an optional explanation |
+| Publishing | Publishing tells students and guardians of the chosen sections (**Quiz published**). Questions are locked once the quiz is published; before any student starts it can go back to draft. After that only the title, instructions, closing time and "show answers" can change. **Duplicate** copies a quiz to a new draft for another section or next year; **Close now** ends it early |
+| Taking a quiz | The student sees the paper without answer keys, in their own shuffled order. Answers are saved as they go and survive a reload or a lost connection. The deadline (start + time limit, never later than the close) is enforced by the server with 20 seconds' grace; when time runs out, what was saved is submitted, by the page or by the scheduler if the student left |
+| Marking and results | Choice, true/false and short answers are marked at once; long answers wait for the teacher, who can also change any mark and add feedback. Students and guardians see the score when results are released (on submit or after the close); correct answers and explanations appear only when the student has no attempts left or the quiz has closed, so they cannot be copied into a second attempt. **Quiz result** is sent when an attempt is fully marked and released |
+| Results for teachers | Per quiz: submitted / not started / in progress, average, highest and lowest percentage, students waiting for marking, and for each question how many answered and got it right |
+| Dashboards | Students: quizzes still to take. Teachers: quiz answers to mark |
+| Access | `quizzes.manage` and `quizzes.view` (assigned sections): Teacher. `quizzes.view` (school): Principal, School Admin (read-only). `quizzes.take`: Student. `quizzes.view` (linked): Parent. Migration `012_quizzes.sql` |
 
 ## Production notes
 

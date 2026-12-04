@@ -24,6 +24,19 @@ same way; allow notifications.
 - **Start lecture** (opens 10 minutes early). Students join with one tap; attendance is recorded from join/leave times. **End lecture** when done.
 - **Attendance** after the lecture: correct a student with a reason (kept separate from daily attendance).
 
+## Online quizzes
+- **Quizzes → New quiz**: subject, one or more of your sections, open and close time, time limit, attempts,
+  shuffling, and whether students see the score when they submit or after the quiz closes.
+- **Add question**: single choice, multiple choice, true/false, short answer (type every accepted answer, one
+  per line; capitals and extra spaces are ignored) or long answer (you mark it). Give marks and, if you like,
+  an explanation shown with the results. Reorder with the arrows.
+- **Publish**: students and parents are told. Questions are locked after publishing; until a student starts
+  you can use **Back to draft**. Later you can still change the title, instructions and closing time.
+- **Results** tab: who has submitted, average, and how each question went. Click a student to see the answers;
+  type marks and feedback for long answers and **Save marks** (you can change any mark here too).
+  The result reaches the student and parents when every long answer is marked.
+- **Duplicate** reuses a quiz for another section; **Close now** ends it early (open attempts are submitted).
+
 ## Marks entry
 - **Marks entry** → your subject → enter marks (cannot exceed the maximum); mark Absent/Exempt explicitly.
 - **Save draft** any time; **Submit** when every student has a value. Submitted marks are read-only unless returned.

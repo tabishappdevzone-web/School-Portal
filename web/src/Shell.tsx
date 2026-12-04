@@ -34,6 +34,7 @@ export default function Shell() {
       { to: '/diary', label: t('Daily diary'), icon: 'i-book', show: can('diary.write', 'diary.view') },
       { to: '/homework', label: t('Homework'), icon: 'i-clipboard', show: can('homework.submit') },
       { to: '/lectures', label: t('Online lectures'), icon: 'i-video', show: can('lectures.view', 'lectures.schedule') },
+      { to: '/quizzes', label: t('Quizzes'), icon: 'i-quiz', show: can('quizzes.manage', 'quizzes.view', 'quizzes.take') },
       { to: '/planners', label: t('Planners'), icon: 'i-layers', show: can('planner.write', 'planner.review') },
       { to: '/leave', label: t('Leave'), icon: 'i-file', show: can('leave.apply', 'leave.review') },
       { to: '/substitutions', label: t('Substitutions'), icon: 'i-repeat', show: can('substitutions.manage') },

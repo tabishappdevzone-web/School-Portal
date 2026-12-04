@@ -9,6 +9,7 @@ import { absentStaff } from '../timetable/substitutions.service';
 import { FeesService } from '../fees/fees.service';
 import { LibraryService } from '../library/library.service';
 import { TransportService } from '../transport/transport.service';
+import { QuizzesService } from '../quizzes/quizzes.service';
 
 /**
  * Role dashboards (SRS 5.18). Phase 2 adds attendance, timetable, homework,
@@ -17,7 +18,8 @@ import { TransportService } from '../transport/transport.service';
  */
 @Controller('dashboards')
 export class DashboardController {
-  constructor(private readonly db: Db, private readonly fees: FeesService, private readonly library: LibraryService, private readonly transport: TransportService) {}
+  constructor(private readonly db: Db, private readonly fees: FeesService, private readonly library: LibraryService, private readonly transport: TransportService,
+    private readonly quizzes: QuizzesService) {}
 
   @Get('me') @Perm('dashboard.view')
   async me(@Auth() a: AuthCtx) {
@@ -86,6 +88,7 @@ export class DashboardController {
         return { role: a.role, generatedAt, me: { ...me, classSection: e?.label }, todaySlots: slots, notices, upcomingHolidays: holidays, tiles: [
           { key: 'timetable', label: "Today's periods", value: slots.length, link: '/timetable' },
           { key: 'homework', label: 'Homework to submit', value: pending, link: '/homework' },
+          ...(await this.quizzes.dashboardTiles(q, a)),
           { key: 'notifications', label: 'Unread notifications', value: unread, link: '/notifications' },
           { key: 'results', label: 'Published results', value: (await q.one(`SELECT count(*)::int AS n FROM result r JOIN enrolment e ON e.id = r.enrolment_id WHERE e.student_id = $1 AND r.status = 'published'`, [a.studentId])).n, link: '/results' },
         ] };
@@ -115,6 +118,7 @@ export class DashboardController {
           { key: 'timetable', label: "Today's periods", value: slots.length, sub: slots.some(s => s.kind === 'substitution') ? `${slots.filter(s => s.kind === 'substitution').length} substitution(s)` : undefined, link: '/timetable' },
           { key: 'attendance', label: 'Sections pending attendance', value: pendingAtt.length, link: '/attendance' },
           { key: 'homework', label: 'Homework to review', value: toReview, link: '/diary' },
+          ...(await this.quizzes.dashboardTiles(q, a)),
           { key: 'leave', label: 'Leave to review', value: leaveToReview, link: '/leave' },
           { key: 'messages', label: 'Unread messages', value: unreadMsgs, link: '/messages' },
         ] };

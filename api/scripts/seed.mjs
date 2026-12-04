@@ -649,6 +649,100 @@ try {
     auto: { planner: { planners: 4, submitted: 4, items: 22, done: 18, partly: 3, coveragePercent: 88.6 }, classes: { scheduled: 96, taken: 92, substitutionsTaken: 3 },
       assessments: { homework: 14, examPapers: 0 }, onlineLectures: { held: 1, scheduled: 2 } } }), ct3a.user_id]);
 
+  // ------------------------------------------------------- Online quizzes (Release 2)
+  // Faisal (class teacher of Class 3-A) has a closed English quiz with results, an open Science quiz with one
+  // long answer waiting to be marked (Hamza has not started it, so the student demo can take it), a scheduled
+  // Maths quiz and a draft.
+  {
+    const hrs = h => new Date(Date.now() + h * 3600_000);
+    const quiz = async (subjectCode, title, opens, closes, extra = {}) => {
+      const z = (await one(`INSERT INTO quiz (tenant_id, session_id, subject_id, title, instructions, opens_at, closes_at, time_limit_min, max_attempts,
+                              shuffle_questions, shuffle_options, release_results, show_answers, status, published_at, created_by, owner_staff_id, results_sent_at)
+                            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,true,$13,$14,$15,$16,NULL) RETURNING id`,
+        [t, s2627, subj[subjectCode], title, extra.instructions ?? null, opens, closes, extra.limit ?? null, extra.attempts ?? 1,
+          !!extra.shuffle, !!extra.shuffle, extra.release ?? 'after_submit', extra.status ?? 'published', extra.status === 'draft' ? null : opens, ct3a.user_id, ct3a.id])).id;
+      await q(`INSERT INTO quiz_section (tenant_id, quiz_id, section_id) VALUES ($1,$2,$3)`, [t, z, class3a.id]);
+      return z;
+    };
+    const OPT = 'abcdefgh';
+    const question = async (z, seq, kind, prompt, marks, spec = {}) => {
+      let options = [], key = null;
+      if (kind === 'single' || kind === 'multiple') { options = spec.options.map((text, i) => ({ id: OPT[i], text })); key = spec.correct.map(i => OPT[i]); }
+      if (kind === 'true_false') { options = [{ id: 'true', text: 'True' }, { id: 'false', text: 'False' }]; key = [String(spec.answer)]; }
+      if (kind === 'short') key = spec.accepted;
+      const id = (await one(`INSERT INTO quiz_question (tenant_id, quiz_id, seq, kind, prompt, options, answer_key, marks, explanation) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+        [t, z, seq, kind, prompt, JSON.stringify(options), JSON.stringify(key), marks, spec.explanation ?? null])).id;
+      return { id, kind, marks, options, key };
+    };
+    const norm = s => s.trim().toLowerCase().replace(/\s+/g, ' ');
+    // responses: one per question (array of option ids, text, or null); longMarks: marks for long answers (undefined = not marked yet)
+    const attempt = async (z, qs, student, started, minutes, responses, longMarks) => {
+      const max = qs.reduce((s, x) => s + x.marks, 0);
+      const submitted = new Date(started.getTime() + minutes * 60000);
+      const at = (await one(`INSERT INTO quiz_attempt (tenant_id, quiz_id, student_id, section_id, attempt_no, layout, started_at, deadline_at, submitted_at, status, score, max_score, result_notified)
+                             VALUES ($1,$2,$3,$4,1,$5,$6,$7,$8,'submitted',0,$9,true) RETURNING id`,
+        [t, z, student.id, class3a.id, JSON.stringify(qs.map(x => ({ q: x.id, o: x.options.map(o => o.id) }))), started, new Date(started.getTime() + 20 * 60000), submitted, max])).id;
+      let score = 0, pending = false;
+      for (const [i, x] of qs.entries()) {
+        const r = responses[i] ?? null;
+        let ok = false, m = 0;
+        if (r !== null) {
+          if (x.kind === 'short') ok = x.key.some(k => norm(k) === norm(r));
+          else if (x.kind === 'long') { ok = null; m = longMarks; if (m === undefined) { m = null; pending = true; } else ok = m >= x.marks; }
+          else ok = [...r].sort().join('|') === [...x.key].sort().join('|');
+          if (ok === true && x.kind !== 'long') m = x.marks;
+        }
+        score += m ?? 0;
+        await q(`INSERT INTO quiz_answer (tenant_id, attempt_id, question_id, response, is_correct, marks_awarded, marked_by, marked_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+          [t, at, x.id, r === null ? null : JSON.stringify(r), ok, m, x.kind === 'long' && m !== null ? ct3a.user_id : null, x.kind === 'long' && m !== null ? submitted : null]);
+      }
+      await q(`UPDATE quiz_attempt SET status = $2, score = $3 WHERE id = $1`, [at, pending ? 'submitted' : 'graded', score]);
+    };
+    const kids = c3students;
+    const hamzaRow = kids.find(s => s.id === hamza);
+    const classmates = kids.filter(s => s.id !== hamza);
+
+    // 1. Closed English quiz with results for most of the class
+    const eng = await quiz('ENG', 'Nouns and verbs', hrs(-24 * 9), hrs(-24 * 2), { limit: 15, instructions: 'Read each question carefully. You have 15 minutes.' });
+    const engQ = [
+      await question(eng, 1, 'single', 'Which word is a noun?', 2, { options: ['run', 'happy', 'school', 'quickly'], correct: [2], explanation: 'A noun names a person, place or thing. A school is a place.' }),
+      await question(eng, 2, 'multiple', 'Choose all the verbs.', 2, { options: ['jump', 'table', 'write', 'green'], correct: [0, 2], explanation: 'Jump and write are actions.' }),
+      await question(eng, 3, 'true_false', '"Lahore" is a proper noun.', 2, { answer: true, explanation: 'Names of places start with a capital letter and are proper nouns.' }),
+      await question(eng, 4, 'short', 'Write the plural of "child".', 2, { accepted: ['children'] }),
+      await question(eng, 5, 'single', 'Find the verb: "The bird sings sweetly."', 2, { options: ['bird', 'sings', 'sweetly', 'The'], correct: [1] }),
+    ];
+    const engAnswers = [
+      [['c'], ['a', 'c'], ['true'], 'children', ['b']], [['c'], ['a'], ['true'], 'childs', ['b']], [['a'], ['a', 'c'], ['false'], 'Children', ['b']],
+      [['c'], ['a', 'c'], ['true'], 'children', ['c']], [['c'], ['a', 'c', 'd'], ['true'], 'children', ['b']], [['b'], ['c'], ['true'], null, ['b']],
+    ];
+    await attempt(eng, engQ, hamzaRow, hrs(-24 * 5), 9, [['c'], ['a', 'c'], ['true'], 'childs', ['b']]);
+    for (const [i, s] of classmates.slice(0, Math.min(classmates.length - 2, 12)).entries()) {
+      await attempt(eng, engQ, s, hrs(-24 * 8 + i * 5), 6 + (i % 8), engAnswers[i % engAnswers.length]);
+    }
+
+    // 2. Open Science quiz (closes in 3 days) with a long answer; two classmates done, one waiting for marking
+    const sci = await quiz('SCI', 'Parts of a plant', hrs(-20), hrs(24 * 3), { limit: 20, attempts: 1, shuffle: true,
+      instructions: 'Answer all questions. The last question is marked by your teacher.' });
+    const sciQ = [
+      await question(sci, 1, 'single', 'Which part of the plant takes in water from the soil?', 2, { options: ['Leaf', 'Root', 'Flower', 'Stem'], correct: [1], explanation: 'Roots take in water and minerals from the soil.' }),
+      await question(sci, 2, 'single', 'Where does a plant make its food?', 2, { options: ['Leaves', 'Roots', 'Seeds', 'Fruit'], correct: [0], explanation: 'Leaves use sunlight to make food.' }),
+      await question(sci, 3, 'true_false', 'The stem carries water from the roots to the leaves.', 1, { answer: true }),
+      await question(sci, 4, 'multiple', 'Which of these do plants need to grow?', 2, { options: ['Sunlight', 'Water', 'Plastic', 'Air'], correct: [0, 1, 3] }),
+      await question(sci, 5, 'short', 'What do we call the part of the plant that becomes a fruit?', 1, { accepted: ['flower', 'the flower', 'phool'] }),
+      await question(sci, 6, 'long', 'Explain in two or three sentences why leaves are green and why they are important.', 4, {}),
+    ];
+    await attempt(sci, sciQ, classmates[0], hrs(-6), 14, [['b'], ['a'], ['true'], ['a', 'b', 'd'], 'Flower', 'Leaves are green because of chlorophyll. They make food for the plant using sunlight.'], 4);
+    await attempt(sci, sciQ, classmates[1], hrs(-3), 17, [['b'], ['b'], ['true'], ['a', 'b'], 'seed', 'Leaves are green. They help the plant to breathe and make food.']);
+
+    // 3. Maths quiz opening tomorrow; 4. a draft
+    const mth = await quiz('MATH', 'Fractions (revision)', hrs(24), hrs(24 * 4), { limit: 10, release: 'after_close', attempts: 2 });
+    await question(mth, 1, 'single', 'Which fraction is equal to one half?', 2, { options: ['2/4', '1/3', '3/4', '2/3'], correct: [0] });
+    await question(mth, 2, 'short', 'What is 1/4 + 1/4? Write your answer as a fraction.', 2, { accepted: ['1/2', '2/4'] });
+    await question(mth, 3, 'true_false', '3/4 is greater than 1/2.', 1, { answer: true });
+    const drf = await quiz('URD', 'Urdu haroof aur alfaaz', hrs(24 * 7), hrs(24 * 9), { status: 'draft' });
+    await question(drf, 1, 'single', 'Which of these is a vowel sound (harf-e-illat)?', 2, { options: ['alif', 'bay', 'jeem', 'daal'], correct: [0] });
+  }
+
   // ------------------------------------------------------- Library (SRS 5.14, Release 2)
   // Kiran Shah (Librarian) gets a login; a small catalogue with copies; current, overdue and past loans.
   const librarianU = await user(t, 'Kiran Shah', { email: 'librarian@brightfuture.edu.pk', mobile: '+923001110005', roles: ['librarian'] });

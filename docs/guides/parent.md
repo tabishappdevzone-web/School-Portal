@@ -36,6 +36,16 @@ the route or stop changes and when the school sends a route alert (for example t
 If the school uses live bus location, the bus's last position appears here during the morning and
 afternoon runs — tap **See on map**.
 
+## Quizzes
+**Quizzes** lists each child's online quizzes: open now, coming up and finished, with the score once the
+teacher releases it (as soon as your child submits, or after the quiz closes) and the teacher's feedback
+on written answers. You get a message when a quiz is published and when a result is ready.
+
+Students: open **Quizzes → Start quiz**. If there is a time limit the timer starts and keeps running even if
+you close the page, so start when you are ready. Answers are saved as you go ("Saved" at the top); if your
+connection drops, open the quiz again and carry on. **Submit** when you are done; when time runs out, the
+answers saved so far are submitted for you.
+
 ## Students
 Sign in with your own account to see your timetable, diary, results and progress reports, and to join
 online lectures with one tap (choose **Join audio only** on weak mobile data).
