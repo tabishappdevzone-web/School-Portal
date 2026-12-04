@@ -11,6 +11,7 @@ import { LibraryService } from '../library/library.service';
 import { TransportService } from '../transport/transport.service';
 import { QuizzesService } from '../quizzes/quizzes.service';
 import { GalleryService } from '../gallery/gallery.service';
+import { PtmService } from '../ptm/ptm.service';
 
 /**
  * Role dashboards (SRS 5.18). Phase 2 adds attendance, timetable, homework,
@@ -20,7 +21,7 @@ import { GalleryService } from '../gallery/gallery.service';
 @Controller('dashboards')
 export class DashboardController {
   constructor(private readonly db: Db, private readonly fees: FeesService, private readonly library: LibraryService, private readonly transport: TransportService,
-    private readonly quizzes: QuizzesService, private readonly gallery: GalleryService) {}
+    private readonly quizzes: QuizzesService, private readonly gallery: GalleryService, private readonly ptm: PtmService) {}
 
   @Get('me') @Perm('dashboard.view')
   async me(@Auth() a: AuthCtx) {
@@ -73,6 +74,7 @@ export class DashboardController {
             WHERE m.status <> 'cancelled' AND m.ends_at >= now()`, [a.guardianId])).n;
         return { role: a.role, generatedAt, children, notices, upcomingHolidays: holidays, tiles: [
           { key: 'meetings', label: 'Upcoming meetings', value: meetings, link: '/meetings' },
+          ...(await this.ptm.dashboardTiles(q, a)),
           { key: 'messages', label: 'Unread messages', value: unreadMsgs, link: '/messages' },
           { key: 'notifications', label: 'Unread notifications', value: unread, link: '/notifications' },
           { key: 'dues', label: 'Fee dues', value: `Rs ${children.reduce((n: number, c: any) => n + Number(c.dues ?? 0), 0).toLocaleString('en-PK')}`, link: '/fees' },
@@ -120,6 +122,7 @@ export class DashboardController {
           { key: 'attendance', label: 'Sections pending attendance', value: pendingAtt.length, link: '/attendance' },
           { key: 'homework', label: 'Homework to review', value: toReview, link: '/diary' },
           ...(await this.quizzes.dashboardTiles(q, a)),
+          ...(await this.ptm.dashboardTiles(q, a)),
           { key: 'leave', label: 'Leave to review', value: leaveToReview, link: '/leave' },
           { key: 'messages', label: 'Unread messages', value: unreadMsgs, link: '/messages' },
         ] };
@@ -184,6 +187,7 @@ export class DashboardController {
         else tiles.push(...lib.slice(1));
       }
       tiles.push(...(await this.gallery.dashboardTiles(q, a)));
+      tiles.push(...(await this.ptm.dashboardTiles(q, a)));
       if (a.perms['transport.manage']) {
         const trn = await this.transport.dashboardTiles(q, a.tenantId, today);
         if (a.role === 'transport_manager') tiles.splice(0, tiles.length, ...trn, ...tiles.filter(t => t?.key === 'students'));

@@ -881,6 +881,97 @@ try {
       ] });
   }
 
+  // ------------------------------------------------------- Parent-teacher meeting days (Release 2, "advanced PTM")
+  // An upcoming Term 1 PTM day for Class 1 and Class 3 with booking open (Hamza booked with two teachers, Zoya not yet);
+  // a completed mid-term PTM for Class 3-A with notes shared and ratings; and a draft final-term PTM day.
+  {
+    const TEACHES = `(sec.class_teacher_id = st.id OR EXISTS (SELECT 1 FROM teacher_assignment ta WHERE ta.section_id = sec.id AND ta.staff_id = st.id
+                       AND ta.valid_from <= current_date AND (ta.valid_to IS NULL OR ta.valid_to >= current_date)))`;
+    const ptmDay = async ({ title, date, sectionIds, status, opens, closes, instructions }) => {
+      const ev = (await one(
+        `INSERT INTO ptm_event (tenant_id, title, instructions, event_date, start_time, end_time, slot_minutes, break_start, break_end, mode,
+                                booking_opens_at, booking_closes_at, status, published_at, created_by)
+         VALUES ($1,$2,$3,$4,'09:00','12:00',10,'10:30','10:50','in_person',$5,$6,$7,CASE WHEN $7 <> 'draft' THEN $5::timestamptz END,$8) RETURNING id`,
+        [t, title, instructions ?? null, date, opens, closes, status, adminU])).id;
+      for (const s of sectionIds) await q(`INSERT INTO ptm_event_section (tenant_id, event_id, section_id) VALUES ($1,$2,$3)`, [t, ev, s]);
+      const teachersOut = {};
+      if (status === 'draft') return { id: ev, teachers: teachersOut };
+      const staffRows = await q(`SELECT DISTINCT st.id, st.full_name FROM staff st JOIN section sec ON sec.id = ANY($1) WHERE st.status <> 'left' AND ${TEACHES}`, [sectionIds]);
+      for (const [i, st] of staffRows.entries()) {
+        const pt = (await one(`INSERT INTO ptm_teacher (tenant_id, event_id, staff_id, venue) VALUES ($1,$2,$3,$4) RETURNING id`, [t, ev, st.id, `Room ${101 + i}`])).id;
+        const slots = [];
+        for (const m of [0, 10, 20, 30, 40, 50, 60, 70, 80, 110, 120, 130, 140, 150, 160, 170]) {
+          const hm = `${String(9 + Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+          const s = utc(date, hm);
+          slots.push((await one(`INSERT INTO ptm_slot (tenant_id, event_id, ptm_teacher_id, starts_at, ends_at) VALUES ($1,$2,$3,$4::timestamptz,$4::timestamptz + interval '10 minutes') RETURNING id`,
+            [t, ev, pt, s])).id);
+        }
+        teachersOut[st.id] = { id: pt, name: st.full_name, slots };
+      }
+      return { id: ev, teachers: teachersOut };
+    };
+    const guardianOf = async sid => (await one(`SELECT guardian_id FROM student_guardian WHERE student_id = $1 AND access_status = 'active' ORDER BY contact_priority LIMIT 1`, [sid])).guardian_id;
+    const guardianUser = async gid => (await one(`SELECT user_id FROM guardian WHERE id = $1`, [gid]))?.user_id ?? adminU;
+    const bookPtm = async (ev, teacher, slotIdx, sid, extra = {}) => {
+      const g = extra.guardian ?? await guardianOf(sid);
+      return (await one(
+        `INSERT INTO ptm_booking (tenant_id, event_id, slot_id, ptm_teacher_id, student_id, guardian_id, status, source, booked_by, marked_by, marked_at,
+                                  notes_staff, notes_shared, action_points, notes_shared_at, booked_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15, now() - interval '3 days') RETURNING id`,
+        [t, ev.id, teacher.slots[slotIdx], teacher.id, sid, g, extra.status ?? 'booked', extra.source ?? 'portal',
+          extra.source === 'office' ? receptionU : await guardianUser(g), extra.status && extra.status !== 'booked' ? ct3a.user_id : null,
+          extra.status && extra.status !== 'booked' ? extra.markedAt : null, extra.notesStaff ?? null, extra.notesShared ?? null, extra.actionPoints ?? null,
+          extra.notesShared ? extra.markedAt : null])).id;
+    };
+
+    const class1 = sections.filter(s => s.className === 'Class 1').map(s => s.id);
+    const class3 = sections.filter(s => s.className === 'Class 3').map(s => s.id);
+    let day = addD(today, 6);
+    while (dowOf(day) > 5 || holidaysOn(day)) day = addD(day, 1);
+    const upcoming = await ptmDay({
+      title: 'Term 1 parent-teacher meeting', date: day, sectionIds: [...class1, ...class3], status: 'published',
+      opens: utc(addD(today, -2), '09:00'), closes: utc(addD(day, -1), '20:00'),
+      instructions: 'Please book a 10-minute time with each teacher and arrive five minutes early. Bring your child\'s diary.',
+    });
+    const faisalPt = upcoming.teachers[ct3a.id];
+    const subj3a = await q(`SELECT DISTINCT ta.staff_id FROM teacher_assignment ta WHERE ta.section_id = $1 AND ta.staff_id <> $2 AND (ta.valid_to IS NULL OR ta.valid_to >= current_date) ORDER BY ta.staff_id`, [class3a.id, ct3a.id]);
+    const otherPt = upcoming.teachers[subj3a[0].staff_id];
+    await bookPtm(upcoming, faisalPt, 0, hamza, { guardian: demoParent });
+    await bookPtm(upcoming, otherPt, 2, hamza, { guardian: demoParent });
+    const mates = c3students.filter(s => s.id !== hamza);
+    for (const [i, s] of mates.slice(0, 7).entries()) await bookPtm(upcoming, faisalPt, [1, 2, 3, 4, 6, 9, 10][i], s.id, i === 3 ? { source: 'office' } : {});
+    for (const [i, s] of mates.slice(0, 4).entries()) await bookPtm(upcoming, otherPt, [4, 5, 7, 8][i], s.id);
+    await q(`UPDATE ptm_slot SET blocked = true WHERE id = $1`, [faisalPt.slots[12]]);
+
+    // Completed mid-term PTM (Class 3-A only)
+    let past = addD(today, -40);
+    while (dowOf(past) > 5 || holidaysOn(past)) past = addD(past, 1);
+    const mid = await ptmDay({ title: 'Mid-term parent-teacher meeting', date: past, sectionIds: [class3a.id], status: 'completed',
+      opens: utc(addD(past, -7), '09:00'), closes: utc(addD(past, -1), '20:00') });
+    const fMid = mid.teachers[ct3a.id], oMid = mid.teachers[subj3a[0].staff_id];
+    const doneAt = utc(past, '11:00');
+    await bookPtm(mid, fMid, 0, hamza, { guardian: demoParent, status: 'attended', markedAt: doneAt,
+      notesStaff: 'Father concerned about screen time at home; agreed to watch reading closely.',
+      notesShared: 'Hamza is confident in maths and takes part well in class. His reading speed is below the class average and he sometimes rushes written work.',
+      actionPoints: '1. Read aloud for 15 minutes every evening and sign the reading log.\n2. Check the diary daily for spellings.\n3. Review again at the Term 1 PTM.' });
+    const hamzaOther = await bookPtm(mid, oMid, 3, hamza, { guardian: demoParent, status: 'attended', markedAt: doneAt,
+      notesShared: 'Good effort in class; homework is sometimes incomplete.', actionPoints: 'Finish homework on the day it is set.' });
+    await q(`INSERT INTO ptm_feedback (booking_id, tenant_id, guardian_id, rating, comment) VALUES ($1,$2,$3,4,'Helpful, but the teacher was running a little late.')`, [hamzaOther, t, demoParent]);
+    for (const [i, s] of mates.slice(0, 9).entries()) {
+      const status = i === 2 || i === 6 ? 'no_show' : 'attended';
+      const b = await bookPtm(mid, fMid, i + 1, s.id, { status, markedAt: doneAt, notesShared: status === 'attended' ? 'Discussed progress this term and targets for next term.' : null });
+      if (status === 'attended' && i % 2 === 0) {
+        await q(`INSERT INTO ptm_feedback (booking_id, tenant_id, guardian_id, rating, comment) VALUES ($1,$2,$3,$4,$5)`,
+          [b, t, await guardianOf(s.id), [5, 4, 5, 3, 5][i / 2 % 5 | 0], i === 4 ? 'Please send the meeting times a bit earlier next time.' : null]);
+      }
+    }
+
+    // Draft final-term PTM for Classes 4 and 5
+    await ptmDay({ title: 'Final term parent-teacher meeting', date: addD(today, 45), status: 'draft',
+      sectionIds: sections.filter(s => ['Class 4', 'Class 5'].includes(s.className)).map(s => s.id),
+      opens: utc(addD(today, 35), '09:00'), closes: utc(addD(today, 44), '20:00') });
+  }
+
   // ------------------------------------------------------- Library (SRS 5.14, Release 2)
   // Kiran Shah (Librarian) gets a login; a small catalogue with copies; current, overdue and past loans.
   const librarianU = await user(t, 'Kiran Shah', { email: 'librarian@brightfuture.edu.pk', mobile: '+923001110005', roles: ['librarian'] });

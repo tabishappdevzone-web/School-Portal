@@ -14,6 +14,7 @@ import { RetentionService } from '../retention/retention.service';
 import { LibraryService } from '../library/library.service';
 import { TransportService } from '../transport/transport.service';
 import { QuizzesService } from '../quizzes/quizzes.service';
+import { PtmService } from '../ptm/ptm.service';
 import { metrics } from '../common/ops';
 
 const TICK_MS = 30_000;
@@ -33,7 +34,7 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
     private readonly lectures: LecturesService, private readonly progress: ProgressService,
     private readonly ops: OpsService, private readonly retention: RetentionService, private readonly library: LibraryService,
     private readonly transport: TransportService,
-    private readonly quizzes: QuizzesService) {}
+    private readonly quizzes: QuizzesService, private readonly ptm: PtmService) {}
 
   onModuleInit() {
     if (process.env.SCHEDULER === 'off' || config.appRole === 'api') return;
@@ -88,6 +89,9 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
       // Quizzes: submit attempts whose time ran out, send released results
       const qz = await this.quizzes.tick(q, tenantId);
       if (qz.submitted || qz.results) summary.quizzes = qz;
+      // PTM days: booking-closing and meeting reminders, finished days closed
+      const pt = await this.ptm.tick(q, tenantId, tz);
+      if (pt.reminded || pt.completed) summary.ptm = pt;
 
       const working = await isWorkingDay(q, tenantId, date) && !(await q.one(`SELECT 1 FROM holiday WHERE $1::date BETWEEN starts_on AND ends_on AND campus_id IS NULL`, [date]));
 

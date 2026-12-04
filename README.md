@@ -130,7 +130,9 @@ fares on vouchers, live location behind the review, route alerts) and quizzes
 (teacher scope, locked papers, no answer keys before results, server-side deadline,
 teacher marking, results after close, oversight) and the photo gallery (photo consent
 hiding photos from families, teacher album flow with approval, consent versions,
-reported photos) — **94 tests in total**.
+reported photos) and PTM days (booking rules and clashes, teacher schedule and running late,
+shared notes and ratings, office planning and reports, booking window and reminders) —
+**99 tests in total**.
 
 The demo data is generated relative to today's date: one teacher (Kamran Akhtar)
 is absent today so substitutions can be shown, and today's attendance is left
@@ -270,8 +272,8 @@ npm run rotate-keys -- --dry-run
 - **Urdu for school-entered content and server messages**: the whole interface is in Urdu
   (`web/src/i18n-ur.ts`), but notices, diary text and in-app notification text stay in the
   language they were written in. WhatsApp/SMS templates already have Urdu versions.
-- **Release 2 / optional** (SRS 15), still to come: advanced PTM, payroll/inventory.
-  Library, transport, quizzes and the photo gallery are done (see below).
+- **Release 2 / optional** (SRS 15), still to come: payroll/inventory. Library, transport,
+  quizzes, the photo gallery and PTM days (advanced PTM) are done (see below).
 
 ### Added in 1.1
 
@@ -336,6 +338,22 @@ scope below was set during the build, following how diary, homework and results 
 | Reports | Anyone who can see a photo can report it; it is hidden for everyone straight away and the approvers get an urgent alert (**Photo reported**). They keep it or remove it with a note, and the person who reported it is told |
 | Viewing | Families see only showable photos of published albums for their children's sections (or whole-school albums), with their own children's names; links to photos are signed and expire after 30 minutes. Dashboard tile for approvers: albums to approve and reported photos |
 | Access | `gallery.manage`: Teacher (own sections), School Admin. `gallery.approve`: Principal, School Admin. `gallery.view`: Teacher, Principal, School Admin, Student, Parent. Migration `013_gallery.sql` |
+
+### Release 2: Parent-teacher meeting days (advanced PTM)
+
+The SRS names "advanced PTM" as an optional Release 2 module without functional requirements, so the scope below
+was set during the build. It sits next to the meeting invitations and Principal appointments of SRS 5.24.
+
+| Area | What it does |
+|---|---|
+| Planning the day | The Principal, School Admin or admissions office picks the date, meeting hours, minutes per meeting (5–30, default 10), an optional break, the sections, and when booking opens and closes (it must close before the meetings start). A draft shows which teachers will take part: the class teacher and current subject teachers of those sections |
+| Publishing | Creates a slot timetable for every teacher and tells the families of those sections (**Parent-teacher meeting day**) and the teachers. After publishing only the title, instructions and booking close can change. Teachers can be taken off the day (only with no bookings) or put back; rooms are set per teacher |
+| Booking by families | For each child, the page lists the child's teachers (class teacher first, with subjects and room) and their times. One meeting per teacher per child; booking another time with the same teacher moves the meeting. Times that clash with another of the guardian's own bookings are marked and refused, so siblings' meetings never overlap. Who booked other times is never shown. Families can change or cancel until booking closes; **Add to calendar** gives an ICS file |
+| Office booking | **Book for a family** (phone calls and walk-ins) until the day ends, for any guardian of the child; the family is told. The office can cancel with a reason; the family is told and can choose another time |
+| Running the day | Teachers see their schedule with student, class, what they teach the child, guardian and mobile; they block times they are not available (not booked ones), post **running late** (families still waiting are told and see the expected time), and from the meeting time mark attended / no-show and write notes: a summary and agreed next steps that the family sees (told once when first shared) and staff-only notes that families never see. Schedule PDF for the classroom door |
+| Feedback and reports | After an attended meeting the family rates it (1–5) with an optional comment, once. The office sees students with a booking, meetings booked out of all child–teacher meetings, attended, no-shows and the average rating; per teacher: students, booked, attended, no-show, not marked, notes shared and rating (CSV); students with teachers not booked, with the guardian's mobile for follow-up; family comments. A warning shows when a teacher has more students than slots |
+| Reminders and dashboards | **Remind families** by hand, and automatically once when booking closes within 24 hours, to guardians with teachers still to book; reminders 24 hours and 1 hour before each meeting. The day is closed two hours after it ends. Dashboard tiles: families — PTM meetings to book; teachers — PTM meetings booked; office — PTM day bookings |
+| Access | `ptm.manage`: Principal, School Admin, Receptionist / Admissions Officer. `ptm.conduct` (own schedule): Teacher. `ptm.book` (linked children): Parent. Migration `014_ptm.sql` |
 
 ## Production notes
 

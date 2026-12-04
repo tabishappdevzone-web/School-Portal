@@ -40,6 +40,11 @@ driver app contract, who sees the location, how long it is kept) and press **Tur
 and the date are kept with the setting and in the audit log. You can turn it off at any time; trackers are
 then refused and families no longer see the bus.
 
+## PTM days
+The School Admin and the admissions office plan PTM days and book for families exactly as the Principal does
+(see the Principal guide). Before publishing, check that class teachers and subject teachers are assigned in
+the timetable setup: they are the teachers who get slots.
+
 ## Photo gallery
 The School Admin can make whole-school albums and approves albums with the Principal (see the Principal
 guide). Before the first album, check the wording under **Photo gallery → Settings** and record the paper

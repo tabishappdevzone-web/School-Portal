@@ -46,6 +46,14 @@ you close the page, so start when you are ready. Answers are saved as you go ("S
 connection drops, open the quiz again and carry on. **Submit** when you are done; when time runs out, the
 answers saved so far are submitted for you.
 
+## PTM days (parent-teacher meetings)
+When the school plans a PTM day you get a message. Open **PTM days**, then the day: each child's teachers are
+listed with their subject and room. Tap a time to book it; tap another time to change it. Times marked ⚠ clash
+with another meeting you have booked (for example with your other child's teacher). You can change or cancel
+until booking closes; after that, call the school office. **Add to calendar** saves the meeting to your phone.
+You get reminders the day before and an hour before, and a message if the teacher is running late. After the
+meeting the teacher's summary and next steps appear here; please rate the meeting.
+
 ## Photo gallery
 **Photo gallery** shows photos from school events for your children's classes and the whole school, once the
 school has approved them. At the top, **Photo permission** asks for each child: **Allow** or **Do not allow**

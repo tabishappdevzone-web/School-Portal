@@ -45,6 +45,7 @@ export default function Shell() {
       { to: '/calendar', label: t('Calendar'), icon: 'i-calendar', show: can('notices.view', 'notices.create') },
       { to: '/gallery', label: t('Photo gallery'), icon: 'i-image', show: can('gallery.view', 'gallery.manage', 'gallery.approve') },
       { to: '/meetings', label: t('Meetings'), icon: 'i-handshake', show: can('meetings.manage', 'meetings.view') },
+      { to: '/ptm', label: t('PTM days'), icon: 'i-users', show: can('ptm.manage', 'ptm.conduct', 'ptm.book') },
       { to: '/appointments', label: t('Appointments'), icon: 'i-clock', show: can('appointments.book', 'appointments.manage') },
       { to: '/messages', label: t('Messages'), icon: 'i-message', show: can('messages.use') },
       { to: '/complaints', label: t('Complaints'), icon: 'i-alert', show: can('complaints.raise', 'complaints.manage') },

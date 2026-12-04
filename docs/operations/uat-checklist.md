@@ -70,6 +70,10 @@ Legend for tests: `e2e` = Phase 1 file, `p2`…`p5` = phase files in `api/test/`
 | AC-58 | Teacher albums need approval by someone else; send back with a note; families told on publish | gallery test "teacher builds an album…" | Teacher uploads 5 photos and tags; Principal sends back once, then approves | ☐ |
 | AC-59 | Withdrawn consent hides photos at once; office answers need evidence; history keeps the wording version | gallery test "photo consent…" | Parent switches to "Do not allow"; check the album; change the wording and view history | ☐ |
 | AC-60 | Reported photo hidden at once; approvers alerted; keep/remove decision reaches the reporter | gallery test "reports hide a photo…" | Parent reports a photo; Principal removes it with a note | ☐ |
+| AC-61 | Families book one time per teacher per child; clashes, taken and blocked times refused; another time moves the meeting | ptm test "guardians see their children’s teachers…" | Parent with two children books all teachers on a phone | ☐ |
+| AC-62 | Teachers block times, post running late (waiting families told), mark attendance and notes from the meeting time | ptm test "teachers run their own schedule…" | Teacher runs a 30-minute mock PTM; office watches the counts | ☐ |
+| AC-63 | Shared notes reach the family, staff-only notes never do; one rating per meeting | ptm test "after the meeting…" | Parent reads the notes and rates; Principal checks the report | ☐ |
+| AC-64 | Office plans and publishes a day, books for a family, reminds, reports and cancels; booking only within the window | ptm tests "office plans a day…" and "booking window…" | Plan the next real PTM day on staging and compare the slot sheet with the timetable | ☐ |
 
 **Phase 5 additions verified automatically:** security headers and error contract, malware scanning,
 security events, health/readiness/metrics, retention with legal holds, student data export, production

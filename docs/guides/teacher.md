@@ -37,6 +37,15 @@ same way; allow notifications.
   The result reaches the student and parents when every long answer is marked.
 - **Duplicate** reuses a quiz for another section; **Close now** ends it early (open attempts are submitted).
 
+## PTM days
+- **PTM days** lists the parent-teacher meeting days you take part in. Open one to see **My schedule**.
+- Before the day: set your **Room**, and mark times you cannot meet as **Not available** (booked times stay; ask
+  the office to move a family). **Students not booked yet** shows who has not booked you.
+- On the day: if you fall behind, set **Running late** (5–60 minutes); families still waiting are told. From each
+  meeting's time mark **Attended** or **No-show** and open **Notes**: the summary and agreed next steps are shared
+  with the family (they are told the first time), staff-only notes never are. **Schedule PDF** prints the day.
+- Ratings from families appear next to each meeting afterwards.
+
 ## Photo gallery
 - **Photo gallery → New album**: event title, date, description and which of your sections it is for, then
   **Add photos** (JPG or PNG; you can pick many at once).

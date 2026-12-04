@@ -39,6 +39,16 @@ Sign in with email, password and the verification code.
 **Library** shows the catalogue, books out and overdue, fines and reports (most borrowed, loans by class).
 The librarian and School Admin issue books and settle fines.
 
+## PTM days
+- **PTM days → New PTM day**: date, hours, minutes per meeting, break, sections and the booking window. The draft
+  lists the teachers who will take part. **Publish** creates their slots and tells families and teachers; times
+  cannot change after that.
+- **Teachers** tab: rooms, bookings, attendance and rating per teacher; a warning shows when a teacher has more
+  students than slots. **Bookings** lists every meeting (cancel with a reason). **Book for a family** is for phone
+  calls and walk-ins. **Remind families** messages guardians who have teachers still to book.
+- **Report**: per-teacher numbers (CSV), students with teachers not booked and their guardian's mobile, and
+  family comments.
+
 ## Photo gallery
 - **Photo gallery → Waiting for approval**: open the album, check the photos and tags, then **Approve and
   publish** or **Send back** with a note. You cannot approve an album you made yourself. Photos of students

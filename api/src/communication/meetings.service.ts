@@ -19,7 +19,7 @@ export function ics(uid: string, title: string, start: string | Date, end: strin
 }
 
 /** Converts a school-local date + HH:MM to a UTC instant (Pakistan has no DST; works for fixed-offset zones). */
-function localToUtc(date: string, hm: string, tz: string): Date {
+export function localToUtc(date: string, hm: string, tz: string): Date {
   const guess = new Date(`${date}T${hm}:00Z`);
   const lp = localParts(tz, guess);
   const diffMin = (Date.parse(`${lp.date}T${lp.hm}:00Z`) - guess.getTime()) / 60000;
