@@ -42,3 +42,47 @@ pre.json { background: var(--muted); padding: 8px; border-radius: var(--radius-s
 .mi:hover{background:var(--muted)}
 /* Links inside text are underlined so they do not rely on colour alone (WCAG 1.4.1) */
 .content a:not(.btn):not(.kpi){text-decoration:underline;text-underline-offset:2px}
+
+
+/* ---------------------------------------------------------------- sign-in page */
+.lg-soft{position:absolute;inset:0;width:60%;height:100%;z-index:0;pointer-events:none}
+.lg-soft path{fill:#fff;opacity:.55}
+[dir="rtl"] .lg-soft{inset-inline-start:0;transform:scaleX(-1)}
+[data-theme="dark"] .lg-soft path{fill:#1A2A3A;opacity:.5}
+.login .lg-bldg{top:34%;inset-inline-end:1.2%;width:clamp(200px,15vw,270px);color:rgba(170,200,230,.24)}
+@media (min-width:1001px){.login{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}}
+@media (min-width:1400px){.login .lg-wrap{padding-inline-end:clamp(0px,calc(17vw - 40px),260px)}}
+@media (max-width:1399px){.login .lg-bldg{display:none}}
+.login .lg-card{padding:28px 40px 26px}
+.login .lg-card form{gap:12px}
+.login .lg-choose{margin:6px 0 14px}
+.login .lg-roles{margin-bottom:16px}
+.login .lg-roles button{padding:13px 6px 10px}
+.login .lg-in .input{padding-top:11px;padding-bottom:11px}
+.login .lg-demo{margin-top:12px}
+.login .lg-left .lg-brand{align-self:flex-start}
+.login .lg-illus{max-width:610px;margin:auto 0 0;max-height:50vh}
+.lg-illus .shadow{fill:#0F2B45;opacity:.08}
+.lg-illus .arc{fill:none;stroke:#86C3D3;stroke-width:2.5;stroke-dasharray:6 8}
+.lg-illus .lap{fill:#1F2D3D}.lg-illus .scr{fill:#F7FAFD}.lg-illus .side{fill:#1E3A55}.lg-illus .sidel{fill:#4D6B88}.lg-illus .dot{fill:#F2B705}
+.lg-illus .ln{fill:#1E3A55}.lg-illus .ln2{fill:#D8E2EC}.lg-illus .panel{fill:#fff;stroke:#E2E9F0}
+.lg-illus .bar{fill:#3E86E8}.lg-illus .bar2{fill:#7DB2F5}
+.lg-illus .donut-bg{fill:none;stroke:#E2E9F0;stroke-width:9}.lg-illus .donut{fill:none;stroke:#1BA3A3;stroke-width:9;stroke-linecap:round}
+.lg-illus .base{fill:#D4DDE7}.lg-illus .notch{fill:#B9C6D3}
+.lg-illus .book1{fill:#F5A524}.lg-illus .book2{fill:#3E7BEA}.lg-illus .pages{fill:#FBF7EE}
+.lg-illus .cup{fill:#1E3A55}.lg-illus .p1{fill:#F5A524}.lg-illus .p2{fill:#3E7BEA}.lg-illus .p3{fill:#1BA3A3}.lg-illus .p4{fill:#E8554E}
+.lg-illus .leaf{fill:#4CAF50}.lg-illus .leaf2{fill:#7CC46A}.lg-illus .pot{fill:#E9EEF3;stroke:#D2DBE4}
+.lg-illus .tile{filter:drop-shadow(0 8px 10px rgba(20,60,100,.18))}
+.lg-illus .t1{fill:url(#lgT1)}.lg-illus .t2{fill:url(#lgT2)}.lg-illus .t3{fill:url(#lgT3)}.lg-illus .t4{fill:url(#lgT4)}.lg-illus .t5{fill:url(#lgT5)}
+.lg-illus .glyph{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.lg-illus .glyph .f{fill:#fff;stroke:none}
+[data-theme="dark"] .lg-illus .scr{fill:#E9EFF5}[data-theme="dark"] .lg-illus .base{fill:#56677A}[data-theme="dark"] .lg-illus .shadow{fill:#000;opacity:.25}
+.lg-bad{display:inline-flex;font-size:13px;font-weight:600;color:var(--danger);padding:5px 10px;white-space:nowrap}
+.lg-alt-hi{color:#0F6D6D;font-weight:700}
+[data-theme="dark"] .lg-alt-hi{color:#5CC8C8}
+@media (max-height:780px){.login .lg-illus{max-height:38vh}}
+@media (max-width:1000px){.lg-soft{display:none}}
+@media (max-width:560px){.lg-in .lg-end:has(.lg-bad){position:static;transform:none;display:block}.lg-bad{padding:4px 0 0}.lg-in:has(.lg-bad)>.icon{top:24px}}
+.login .lg-link{color:#146F6F}
+[data-theme="dark"] .login .lg-link{color:#5CC8C8}
+[data-theme="dark"] .login .lg-go{background:#146F6F}
+[data-theme="dark"] .login .lg-go:hover{background:#105B5B}

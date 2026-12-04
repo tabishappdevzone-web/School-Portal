@@ -38,6 +38,14 @@ test('security headers and error contract on every API response (NFR-SEC-01/04, 
   assert.equal((await api('GET', '/students?q=GR-00001', tok(admin))).data.data.length, 1, 'table still there');
 });
 
+test('sign-in page school check returns only the name of an active school', async () => {
+  const ok = await fetch(`${BASE}/public/schools/BFSCHOOL`);
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { code: 'bfschool', name: 'Bright Future School' });
+  assert.equal((await fetch(`${BASE}/public/schools/no-such-school`)).status, 404);
+  assert.equal((await fetch(`${BASE}/public/schools/x`)).status, 422);
+});
+
 test('uploads are malware-scanned: the EICAR test file is refused and logged (NFR-SEC-06, SRS 13)', async () => {
   const eicar = 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*';
   const pdf = Buffer.from(`%PDF-1.4\n${eicar}\n%%EOF`);

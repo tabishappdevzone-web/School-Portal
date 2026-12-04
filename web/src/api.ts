@@ -16,9 +16,12 @@ export class ApiError extends Error {
 }
 
 const KEY = 'sp.session';
-type Stored = { accessToken: string; refreshToken: string; activeRole?: string; tenantCode?: string };
+// remember=false keeps the session only until the browser is closed (sessionStorage).
+type Stored = { accessToken: string; refreshToken: string; activeRole?: string; tenantCode?: string; remember?: boolean };
 
-let session: Stored | null = (() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } })();
+let session: Stored | null = (() => {
+  try { return JSON.parse(localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || 'null'); } catch { return null; }
+})();
 let onSignedOut: (() => void) | null = null;
 let refreshing: Promise<boolean> | null = null;
 
@@ -26,7 +29,8 @@ export const tokens = {
   get: () => session,
   set(s: Stored | null) {
     session = s;
-    if (s) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY);
+    localStorage.removeItem(KEY); sessionStorage.removeItem(KEY);
+    if (s) (s.remember === false ? sessionStorage : localStorage).setItem(KEY, JSON.stringify(s));
   },
   onSignedOut(fn: () => void) { onSignedOut = fn; },
 };

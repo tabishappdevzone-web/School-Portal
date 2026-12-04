@@ -13,7 +13,7 @@ interface AuthCtx {
   me: Me | null;
   ready: boolean;
   can: (...perms: string[]) => boolean;
-  acceptTokens: (t: { accessToken: string; refreshToken: string; activeRole?: string }, tenantCode: string) => Promise<void>;
+  acceptTokens: (t: { accessToken: string; refreshToken: string; activeRole?: string }, tenantCode: string, remember?: boolean) => Promise<void>;
   switchRole: (role: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshMe: () => Promise<void>;
@@ -56,8 +56,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthCtx = {
     me, ready,
     can: (...perms) => !!me && perms.some(p => !!me.permissions[p]),
-    acceptTokens: async (t, tenantCode) => {
-      tokens.set({ accessToken: t.accessToken, refreshToken: t.refreshToken, activeRole: t.activeRole, tenantCode });
+    acceptTokens: async (t, tenantCode, remember = true) => {
+      tokens.set({ accessToken: t.accessToken, refreshToken: t.refreshToken, activeRole: t.activeRole, tenantCode, remember });
       localStorage.setItem('sp.school', tenantCode);
       await refreshMe();
     },

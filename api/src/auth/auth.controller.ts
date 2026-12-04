@@ -61,6 +61,12 @@ export class AuthController {
     await this.auth.resetWithOtp(b, meta(req));
   }
 
+  /** Sign-in page: confirms a school code and shows the school's name (public information). */
+  @Public() @Get('public/schools/:code')
+  school(@Param('code') code: string, @Req() req: Request) {
+    return this.auth.schoolByCode(parse(z.string().regex(/^[a-z0-9-]{3,32}$/i, 'School code not found'), code), req.ip || null);
+  }
+
   @Public() @Get('auth/tokens/:token')
   describeToken(@Param('token') token: string) {
     return this.auth.describeToken(token);

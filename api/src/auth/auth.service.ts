@@ -41,6 +41,14 @@ export class AuthService {
     return t as { id: string; code: string; name: string; status: string; timezone: string };
   }
 
+  async schoolByCode(code: string, ip: string | null) {
+    await rateLimit(`school-lookup:${ip}`, 60, 60);
+    const t = await this.db.tx(null, q => q.one<{ code: string; name: string; status: string }>(
+      'SELECT code, name, status FROM tenant WHERE code = $1', [code.toLowerCase().trim()]));
+    if (!t || t.status !== 'active') throw Errors.notFound('School');
+    return { code: t.code, name: t.name };
+  }
+
   private async rolesOf(q: Q, userId: string): Promise<UserRoleRow[]> {
     const rows = await q.many<UserRoleRow>(
       `SELECT r.code, r.name, ur.campus_id FROM user_role ur JOIN role r ON r.id = ur.role_id

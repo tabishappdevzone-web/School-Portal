@@ -261,11 +261,16 @@ try {
                           VALUES ($1,$2,$3,'published','2026-04-01',$4, now() - interval '200 days') RETURNING id`, [t, campus, s2627, adminU])).id;
     const busy = new Set();
     const campusSecs = sections.filter(s => s.campus === campus);
-    for (const [si, sec] of campusSecs.entries()) {
-      const asg = await q(`SELECT subject_id, staff_id FROM teacher_assignment WHERE section_id = $1 ORDER BY subject_id`, [sec.id]);
-      for (let dow = 1; dow <= 6; dow++) {
-        for (let p = 1; p <= 7; p++) {
-          const pid = periodId[`${campus}|${dow}|${p}`];
+    // Period by period, sections take turns (rotating start) so no section is starved of teachers.
+    // Assignments are ordered by subject name (not random ids) so every seed builds the same timetable.
+    const asgOf = [];
+    for (const sec of campusSecs) asgOf.push(await q(`SELECT ta.subject_id, ta.staff_id FROM teacher_assignment ta JOIN subject sj ON sj.id = ta.subject_id
+                                                      WHERE ta.section_id = $1 ORDER BY sj.name, ta.staff_id`, [sec.id]));
+    for (let dow = 1; dow <= 6; dow++) {
+      for (let p = 1; p <= 7; p++) {
+        const pid = periodId[`${campus}|${dow}|${p}`];
+        for (let n = 0; n < campusSecs.length; n++) {
+          const si = (n + dow * 7 + p) % campusSecs.length, sec = campusSecs[si], asg = asgOf[si];
           for (let k = 0; k < asg.length; k++) {
             const a = asg[(dow * 7 + p + si + k) % asg.length];
             if (busy.has(`${pid}|${a.staff_id}`)) continue;
