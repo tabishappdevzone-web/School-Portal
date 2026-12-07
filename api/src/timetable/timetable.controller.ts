@@ -58,6 +58,21 @@ export class TimetableController {
   @Delete('timetable-versions/:id') @Perm('timetable.manage') @HttpCode(204)
   async deleteDraft(@Auth() a: AuthCtx, @Param('id') id: string) { await this.tt.deleteDraft(a, parse(zUuid, id)); }
 
+  // Break duty roster (weekly)
+  @Get('break-duties') @Perm('timetable.manage')
+  duties(@Auth() a: AuthCtx, @Query('campusId') campusId: string) { return this.tt.listDuties(a, parse(zUuid, campusId)); }
+
+  @Post('break-duties') @Perm('timetable.manage')
+  addDuty(@Auth() a: AuthCtx, @Body() body: unknown) {
+    return this.tt.addDuty(a, parse(z.object({
+      campusId: zUuid, dayOfWeek: z.number().int().min(1).max(7), afterPeriod: z.number().int().min(0).max(15), staffId: zUuid,
+      area: z.string().trim().min(1, 'Say where the duty is').max(60), note: opt(z.string().trim().max(200)),
+    }), body));
+  }
+
+  @Delete('break-duties/:id') @Perm('timetable.manage') @HttpCode(204)
+  async removeDuty(@Auth() a: AuthCtx, @Param('id') id: string) { await this.tt.removeDuty(a, parse(zUuid, id)); }
+
   // Views (JSON or PDF)
   @Get('timetable') @Perm('timetable.view')
   async view(@Auth() a: AuthCtx, @Query() qs: Record<string, string>, @Res({ passthrough: true }) res: Response) {

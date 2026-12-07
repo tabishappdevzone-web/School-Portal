@@ -62,6 +62,39 @@ test('timetable: clashes are refused with a reason before publishing (FR-TT-02)'
   assert.equal((await api('DELETE', `/timetable-versions/${v.id}`, { token: admin.accessToken })).status, 204);
 });
 
+test('timetable: breaks between periods, break duty shows in the teacher\'s week only, roster checks', async () => {
+  const main = (await api('GET', '/campuses', { token: admin.accessToken })).data.find(c => c.name === 'Main Campus');
+  const week = await api('GET', '/timetable?view=week', { token: ct3a.accessToken });
+  assert.equal(week.status, 200);
+  const day = week.data.days.find(d => !d.holiday && d.breaks.length && !d.breaks[0].duties.length);
+  assert.ok(day, 'a working day with a break and no duty yet');
+  const brk = day.breaks[0];
+  assert.ok(day.periods.length > 0, 'bell schedule is included');
+  assert.ok(brk.startsAt < brk.endsAt && day.periods.some(p => p.endsAt === brk.startsAt), 'break starts when a period ends');
+
+  const body = { campusId: main.id, dayOfWeek: day.dow, afterPeriod: brk.afterPeriod, staffId: ct3aStaffId, area: 'Library', note: 'junior block' };
+  assert.equal((await api('POST', '/break-duties', { token: ct3a.accessToken, body })).status, 403, 'teachers cannot assign duties');
+  const added = await api('POST', '/break-duties', { token: admin.accessToken, body });
+  assert.equal(added.status, 201, JSON.stringify(added.data));
+  assert.equal((await api('POST', '/break-duties', { token: admin.accessToken, body })).status, 409, 'same teacher twice in one break');
+  const noBreak = await api('POST', '/break-duties', { token: admin.accessToken, body: { ...body, afterPeriod: 1 } });
+  assert.equal(noBreak.status, 422);
+  assert.equal(noBreak.data.errors[0].field, 'afterPeriod');
+
+  // The teacher sees the duty in that break; the section's timetable shows the break without anyone's duty.
+  const mine = (await api('GET', '/timetable?view=week', { token: ct3a.accessToken })).data.days.find(d => d.dow === day.dow);
+  assert.deepEqual(mine.breaks[0].duties.map(x => [x.area, x.note]), [['Library', 'junior block']]);
+  const sec = (await api('GET', `/sections/${class3a.id}/timetable?view=week`, { token: admin.accessToken })).data.days.find(d => d.dow === day.dow);
+  assert.equal(sec.breaks[0].afterPeriod, brk.afterPeriod);
+  assert.equal(sec.breaks[0].duties.length, 0);
+  const roster = (await api('GET', `/break-duties?campusId=${main.id}`, { token: admin.accessToken })).data;
+  assert.ok(roster.days.find(d => d.dayOfWeek === day.dow).breaks[0].duties.some(x => x.id === added.data.id));
+
+  assert.equal((await api('DELETE', `/break-duties/${added.data.id}`, { token: admin.accessToken })).status, 204);
+  const after = (await api('GET', '/timetable?view=week', { token: ct3a.accessToken })).data.days.find(d => d.dow === day.dow);
+  assert.equal(after.breaks[0].duties.length, 0);
+});
+
 // ------------------------------------------------------------ attendance
 test('attendance: starts unmarked, every row required, absence alert once, same-day edit (FR-ATT-01/03/04/11)', { skip: false }, async t => {
   if (!working) return t.skip('today is not a school day');

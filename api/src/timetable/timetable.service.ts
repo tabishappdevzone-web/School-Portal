@@ -16,6 +16,38 @@ export type Slot = {
 
 const DAYS = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+export type Break = { afterPeriod: number; startsAt: string; endsAt: string; duties: { id: string; staffId: string; teacherName: string; area: string; note: string | null }[] };
+
+/** Breaks of a campus, per weekday: the gaps between one period's end and the next one's start in the bell schedule. */
+async function breaksByDay(q: Q, campusId: string): Promise<Map<number, Break[]>> {
+  const ps = await q.many<{ dow: number; no: number; s: string; e: string }>(
+    `SELECT day_of_week AS dow, period_no AS no, to_char(starts_at,'HH24:MI') AS s, to_char(ends_at,'HH24:MI') AS e
+       FROM period WHERE campus_id = $1 ORDER BY day_of_week, period_no`, [campusId]);
+  const out = new Map<number, Break[]>();
+  for (let i = 1; i < ps.length; i++) {
+    const a = ps[i - 1], b = ps[i];
+    if (a.dow === b.dow && b.s > a.e) {
+      if (!out.has(a.dow)) out.set(a.dow, []);
+      out.get(a.dow)!.push({ afterPeriod: a.no, startsAt: a.e, endsAt: b.s, duties: [] });
+    }
+  }
+  return out;
+}
+
+/** Puts the roster's duties (only active staff) into the breaks; `staffId` limits them to one teacher. */
+async function withDuties(q: Q, campusId: string | null, breaks: Map<number, Break[]>, staffId?: string) {
+  const ds = await q.many(
+    `SELECT bd.id, bd.day_of_week AS dow, bd.after_period AS "afterPeriod", bd.staff_id AS "staffId", st.full_name AS "teacherName", bd.area, bd.note
+       FROM break_duty bd JOIN staff st ON st.id = bd.staff_id AND st.status <> 'left'
+      WHERE ($1::uuid IS NULL OR bd.campus_id = $1) AND ($2::uuid IS NULL OR bd.staff_id = $2)
+      ORDER BY bd.day_of_week, bd.after_period, bd.area, st.full_name`, [campusId, staffId ?? null]);
+  for (const d of ds) {
+    const b = breaks.get(d.dow)?.find(x => x.afterPeriod === d.afterPeriod);
+    if (b) b.duties.push({ id: d.id, staffId: d.staffId, teacherName: d.teacherName, area: d.area, note: d.note });
+  }
+  return breaks;
+}
+
 /** Published version in force for each campus on a date (latest effective_from ≤ date, inside its session). */
 const VERSION_CTE = `
   v AS (SELECT DISTINCT ON (tv.campus_id) tv.id, tv.campus_id, tv.effective_from FROM timetable_version tv
@@ -50,6 +82,24 @@ export async function slotsOn(q: Q, date: string, f: { staffId?: string; section
       out.push({ ...common, staffId: r.staffId, teacherName: r.teacherName, kind: 'regular',
         coveredBy: r.sub_status === 'approved' ? r.substitute_name : null, substitutionStatus: r.sub_status ?? null });
     }
+  }
+  return out;
+}
+
+type GridCol = { kind: 'period'; periodNo: number; startsAt: string; endsAt: string } | { kind: 'break'; afterPeriod: number; startsAt: string; endsAt: string };
+
+/** Columns of the week grid: every period of the bell schedule (or with a class) on some day, with a break column after a period where a day has a break. */
+function gridColumns(days: { slots: Slot[]; breaks: Break[]; periods?: { periodNo: number; startsAt: string; endsAt: string }[] }[]): GridCol[] {
+  const periods = new Map<number, { startsAt: string; endsAt: string }>();
+  for (const d of days) for (const x of [...(d.periods ?? []), ...d.slots]) if (!periods.has(x.periodNo)) periods.set(x.periodNo, x);
+  const brks = new Map<number, Break>();
+  for (const d of days) for (const b of d.breaks) if (!brks.has(b.afterPeriod)) brks.set(b.afterPeriod, b);
+  const out: GridCol[] = [];
+  for (const no of [...periods.keys()].sort((x, y) => x - y)) {
+    const p = periods.get(no)!;
+    out.push({ kind: 'period', periodNo: no, startsAt: p.startsAt, endsAt: p.endsAt });
+    const b = brks.get(no);
+    if (b) out.push({ kind: 'break', afterPeriod: no, startsAt: b.startsAt, endsAt: b.endsAt });
   }
   return out;
 }
@@ -219,6 +269,48 @@ export class TimetableService {
     });
   }
 
+  // ------------------------------------------------------- break duties
+  /** The campus's breaks for each weekday with the teachers on duty (office view). */
+  async listDuties(a: AuthCtx, campusId: string) {
+    return this.db.tx(a.tenantId, async q => {
+      if (!(await q.one('SELECT 1 FROM campus WHERE id = $1', [campusId]))) throw Errors.notFound('Campus');
+      const breaks = await withDuties(q, campusId, await breaksByDay(q, campusId));
+      return { days: [...breaks.entries()].sort((x, y) => x[0] - y[0]).map(([dow, list]) => ({ dayOfWeek: dow, breaks: list })) };
+    });
+  }
+
+  async addDuty(a: AuthCtx, b: { campusId: string; dayOfWeek: number; afterPeriod: number; staffId: string; area: string; note?: string }) {
+    return this.db.tx(a.tenantId, async q => {
+      const brk = (await breaksByDay(q, b.campusId)).get(b.dayOfWeek)?.find(x => x.afterPeriod === b.afterPeriod);
+      if (!brk) throw Errors.field('afterPeriod', 'There is no break after this period on that day in the bell schedule');
+      const st = await q.one(`SELECT full_name, status, user_id FROM staff WHERE id = $1`, [b.staffId]);
+      if (!st || st.status === 'left') throw Errors.field('staffId', 'Choose a current member of staff');
+      const dup = await q.one(`SELECT area FROM break_duty WHERE campus_id = $1 AND day_of_week = $2 AND after_period = $3 AND staff_id = $4`,
+        [b.campusId, b.dayOfWeek, b.afterPeriod, b.staffId]);
+      if (dup) throw Errors.conflict(`${st.full_name} already has duty in this break (${dup.area}).`);
+      const r = await q.one<{ id: string }>(
+        `INSERT INTO break_duty (tenant_id, campus_id, day_of_week, after_period, staff_id, area, note, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+        [a.tenantId, b.campusId, b.dayOfWeek, b.afterPeriod, b.staffId, b.area.trim(), b.note?.trim() || null, a.userId]);
+      if (st.user_id) {
+        await this.notifications.notify(q, a.tenantId, {
+          event: 'TIMETABLE_CHANGED', dedupeKey: `break_duty:${r!.id}`, toUsers: [st.user_id], link: '/timetable',
+          title: 'Break duty', body: `Break duty every ${DAYS[b.dayOfWeek]}, ${brk.startsAt}–${brk.endsAt}: ${b.area.trim()}. It shows in your timetable.`,
+        });
+      }
+      await audit(q, actor(a), 'timetable.break_duty_added', 'break_duty', r!.id, undefined, b);
+      return { id: r!.id };
+    });
+  }
+
+  async removeDuty(a: AuthCtx, id: string) {
+    return this.db.tx(a.tenantId, async q => {
+      const old = await q.one(`SELECT campus_id AS "campusId", day_of_week AS "dayOfWeek", after_period AS "afterPeriod", staff_id AS "staffId", area FROM break_duty WHERE id = $1`, [id]);
+      if (!old) throw Errors.notFound('Break duty');
+      await q.exec(`DELETE FROM break_duty WHERE id = $1`, [id]);
+      await audit(q, actor(a), 'timetable.break_duty_removed', 'break_duty', id, old);
+    });
+  }
+
   // -------------------------------------------------------------- views
   /** Resolves whose timetable is asked for and checks scope (FR-TT-03). */
   private async target(q: Q, a: AuthCtx, f: { staffId?: string; sectionId?: string; studentId?: string }): Promise<{ staffId?: string; sectionId?: string; label: string }> {
@@ -262,26 +354,41 @@ export class TimetableService {
       }
       const eff = await q.one(
         `SELECT max(effective_from)::text AS d, max(published_at) AS p FROM timetable_version WHERE status = 'published' AND effective_from <= $1`, [days[days.length - 1]]);
+      // Breaks from the bell schedule of the teacher's or section's campus; a teacher also sees their break duties.
+      const campus = t.staffId
+        ? (await q.one(`SELECT campus_id FROM staff WHERE id = $1`, [t.staffId]))?.campus_id
+        : (await q.one(`SELECT c.campus_id FROM section s JOIN school_class c ON c.id = s.class_id WHERE s.id = $1`, [t.sectionId]))?.campus_id;
+      const breaks = campus ? await breaksByDay(q, campus) : new Map<number, Break[]>();
+      if (t.staffId) await withDuties(q, null, breaks, t.staffId);
+      const bell = campus ? await q.many<{ dow: number; periodNo: number; startsAt: string; endsAt: string }>(
+        `SELECT day_of_week AS dow, period_no AS "periodNo", to_char(starts_at,'HH24:MI') AS "startsAt", to_char(ends_at,'HH24:MI') AS "endsAt"
+           FROM period WHERE campus_id = $1 ORDER BY day_of_week, period_no`, [campus]) : [];
+      const withBreaks = out.map(d => ({ ...d, breaks: d.holiday ? [] : breaks.get(d.dow) ?? [],
+        periods: bell.filter(p => p.dow === d.dow).map(({ dow: _d, ...p }) => p) }));
       return { label: t.label, staffId: t.staffId ?? null, sectionId: t.sectionId ?? null, view: f.view ?? 'week', from: days[0], to: days[days.length - 1],
-        effectiveFrom: eff?.d ?? null, days: out };
+        effectiveFrom: eff?.d ?? null, days: withBreaks };
     });
   }
 
   async pdf(a: AuthCtx, f: { staffId?: string; sectionId?: string; studentId?: string; date?: string }) {
     const w = await this.view(a, { ...f, view: 'week' });
     const school = await this.db.tx(a.tenantId, q => q.one(`SELECT t.name, (SELECT name FROM academic_session WHERE is_active) AS session FROM tenant t WHERE t.id = $1`, [a.tenantId]));
-    const periodNos = [...new Set(w.days.flatMap(d => d.slots.map(s => s.periodNo)))].sort((x, y) => x - y);
-    const rows = periodNos.map(pn => {
-      const any = w.days.flatMap(d => d.slots).find(s => s.periodNo === pn)!;
-      return [`P${pn}\n${any.startsAt}–${any.endsAt}`, ...w.days.map(d => {
-        if (d.holiday) return d.holiday;
-        return d.slots.filter(s => s.periodNo === pn).map(s => `${w.staffId ? s.sectionLabel : s.teacherName}\n${s.subjectName}${s.room ? ` · ${s.room}` : ''}${s.kind === 'substitution' ? '\n(Substitution)' : s.coveredBy ? `\n(covered by ${s.coveredBy})` : ''}`).join('\n');
-      })];
-    });
+    // Days down the side, periods across the top, with a column for each break (and the teacher's duty in it).
+    const cols = gridColumns(w.days);
+    const rows = w.days.map(d => [`${DAYS[d.dow]} ${d.date.slice(8)}/${d.date.slice(5, 7)}`, ...cols.map(c => {
+      if (d.holiday) return c === cols[0] ? d.holiday : '';
+      if (c.kind === 'break') {
+        const b = d.breaks.find(x => x.afterPeriod === c.afterPeriod);
+        return b ? (b.duties.length ? b.duties.map(x => `Duty: ${x.area}`).join('\n') : 'Break') : '';
+      }
+      return d.slots.filter(s => s.periodNo === c.periodNo).map(s => `${w.staffId ? s.sectionLabel : s.teacherName}\n${s.subjectName}${s.room ? ` · ${s.room}` : ''}${s.kind === 'substitution' ? '\n(Substitution)' : s.coveredBy ? `\n(covered by ${s.coveredBy})` : ''}`).join('\n');
+    })]);
     return tablePdf({
       school: school.name, title: `Timetable — ${w.label}`, landscape: true,
       subtitle: `Session ${school.session ?? ''} · Week ${w.from} to ${w.to}${w.effectiveFrom ? ` · Effective from ${w.effectiveFrom}` : ''}`,
-      columns: [{ label: 'Period', width: 1 }, ...w.days.map(d => ({ label: `${DAYS[d.dow]} ${d.date.slice(8)}/${d.date.slice(5, 7)}`, width: 2 }))],
+      columns: [{ label: 'Day', width: 0.9 }, ...cols.map(c => c.kind === 'break'
+        ? { label: `Break\n${c.startsAt}–${c.endsAt}`, width: 1.1 }
+        : { label: `P${c.periodNo}\n${c.startsAt}–${c.endsAt}`, width: 1.6 })],
       rows,
     });
   }

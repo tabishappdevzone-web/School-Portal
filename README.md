@@ -136,7 +136,7 @@ shared notes and ratings, office planning and reports, booking window and remind
 (salary history, encrypted bank details, advances, absence deductions, adjustments kept on recalculation,
 maker-checker approval, payslips only to their owner once paid) and inventory (weighted average cost,
 stock never below zero, append-only ledger, transfers, requests with approval above the limit and partial issue,
-reports and low-stock alerts), and numbered paging of the list screens — **108 tests in total**.
+reports and low-stock alerts), numbered paging of the list screens, and timetable breaks with the break-duty roster — **109 tests in total**.
 
 The demo data is generated relative to today's date: one teacher (Kamran Akhtar)
 is absent today so substitutions can be shown, and today's attendance is left
@@ -187,7 +187,7 @@ return to the payment status page with the receipts, and any held result opens.
 
 | SRS area | Implemented |
 |---|---|
-| 5.6 Timetable | Bell schedule per campus, draft → published versions with effective date and history, teacher/section/room clash check with the reason per cell, teacher, section and child day/week views with substitutions marked, PDF for a teacher, section or whole campus |
+| 5.6 Timetable | Bell schedule per campus, draft → published versions with effective date and history, teacher/section/room clash check with the reason per cell, teacher, section and child day/week views with substitutions marked (days down, periods across, with the break between periods as its own column), PDF for a teacher, section or whole campus. **Break duty:** the office keeps a weekly roster of who is on duty in each break and where (playground, main gate, canteen …); the teacher is told and sees the duty in their timetable and PDF; changes are audited (migration `017_break_duty.sql`) |
 | 5.7 Attendance | Section sheet starting Unmarked with "Mark all present", Submit only when every row is marked, approved leave pre-filled and locked, holidays blocked, same-day edits, later changes by correction request + approval (old value kept as a version), unmarked-section list, student/section/class reports with low-attendance flag, monthly register PDF and Excel (CSV) |
 | 6.10 Absence message | WhatsApp (SMS if the guardian has not opted in) at 10:00 school time, or on submission after 10:00; once per student per day; approved leave excluded; English and Urdu text from the SRS |
 | 5.5 Staff attendance | Office marks staff, teacher self check-in/out with campus geofence (outside is flagged, not blocked), staff reports PDF/Excel, "periods need cover" prompt |

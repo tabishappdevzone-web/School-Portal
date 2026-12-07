@@ -337,6 +337,19 @@ try {
     }
   }
 
+  // Break duty roster (break 10:00–10:20, after P3): some days, some teachers watch the playground, gate or canteen
+  const TID = name => teachers.find(x => x.name === name);
+  for (const [dow, name, area] of [
+    [1, 'Amna Javed', 'Playground'], [1, 'Usman Tariq', 'Main gate'], [2, 'Rabia Iqbal', 'Playground'], [2, 'Zahid Hussain', 'Canteen'],
+    [3, 'Nadia Siddiqui', 'Playground'], [3, 'Usman Tariq', 'Canteen'], [4, 'Amna Javed', 'Main gate'], [4, 'Sana Malik', 'Playground'],
+    [5, 'Kamran Akhtar', 'Playground'], [5, 'Zahid Hussain', 'Main gate'], [6, 'Rabia Iqbal', 'Canteen'],
+    [1, 'Mehwish Butt', 'Playground'], [3, 'Saima Nawaz', 'Main gate'], [5, 'Adnan Farooq', 'Playground'],
+  ]) {
+    const tr = TID(name);
+    await q(`INSERT INTO break_duty (tenant_id, campus_id, day_of_week, after_period, staff_id, area, created_by) VALUES ($1,$2,$3,3,$4,$5,$6)`,
+      [t, tr.campus, dow, tr.id, area, adminU]);
+  }
+
   // Attendance for the last three weeks of working days (today stays unmarked for the demo)
   const days = [];
   for (let d = addD(today, -1); days.length < 15; d = addD(d, -1)) if (dowOf(d) <= 6 && !holidaysOn(d)) days.push(d);

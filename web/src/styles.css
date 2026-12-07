@@ -87,3 +87,13 @@ pre.json { background: var(--muted); padding: 8px; border-radius: var(--radius-s
 [data-theme="dark"] .login .lg-link{color:#5CC8C8}
 [data-theme="dark"] .login .lg-go{background:#146F6F}
 [data-theme="dark"] .login .lg-go:hover{background:#105B5B}
+
+/* Timetable: break columns / rows and break duty */
+.tt th.brk-h,.tt td.brk-c{width:78px}
+.tt-day td.brk-c{width:auto}
+.tt .brk-cell{min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;border-radius:var(--radius);padding:4px 6px;font-size:11.5px;color:var(--text-3);background:repeating-linear-gradient(135deg,var(--muted),var(--muted) 6px,transparent 6px,transparent 12px);border:1px dashed var(--border)}
+.tt .brk-cell.duty{background:var(--warning-50);border:1px solid var(--warning);color:var(--text)}
+.tt .brk-cell.duty b{font-size:11.5px}
+.tt tr.today td.tm{color:var(--accent)}
+.tt-day{min-width:0}
+.tt-day td.tm{width:110px}
