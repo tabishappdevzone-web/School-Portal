@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { addDays, api, ApiError, cachedGet, DEFAULT_SCHOOL, errorText, lastSchool, request, fmtDate, fmtTime, localToday, OfflineError, outbox, OutboxItem, qs, rs, WEB_URL } from './core';
+import { release2Links, release2Route } from './release2';
 import { Button, C, Card, ChildPicker, Chip, Empty, ErrorBox, H, Input, Loading, OfflineNote, Row, s, Screen, studentFor, SUPPORTED_ROLES, T, useApp, useLoad } from './ui';
 
 const ROLE_LABEL: Record<string, string> = { parent: 'Parent', student: 'Student', teacher: 'Teacher', school_admin: 'School Admin', principal: 'Principal', accountant: 'Accountant' };
@@ -479,7 +480,9 @@ export function NotificationsScreen() {
     const map: [RegExp, () => void][] = [[/^\/diary|^\/homework/, () => app.setTab('diary')], [/^\/fees/, () => app.setTab(app.me!.activeRole === 'parent' ? 'fees' : 'home')],
       [/^\/results/, () => app.push({ name: 'results' })], [/^\/lectures/, () => (app.me!.activeRole === 'parent' ? app.push({ name: 'lectures' }) : app.setTab('lectures'))],
       [/^\/progress/, () => app.push({ name: 'progress' })], [/^\/attendance/, () => app.setTab('attendance')], [/^\/timetable/, () => app.setTab('timetable')]];
-    map.find(([re]) => re.test(l))?.[1]();
+    const hit = map.find(([re]) => re.test(l));
+    if (hit) hit[1]();
+    else { const r = release2Route(l); if (r) app.push(r); }
     d.reload();
   };
   return (
@@ -502,6 +505,7 @@ export function MoreScreen() {
     [app.t('Progress reports'), () => app.push({ name: 'progress' }), role !== 'teacher'],
     [app.t('Online lectures'), () => app.push({ name: 'lectures' }), role === 'parent'],
     [app.t('Timetable'), () => app.push({ name: 'timetable' }), role === 'parent'],
+    ...release2Links(app),
     [app.t('Notifications'), () => app.push({ name: 'notifications' }), true],
     [app.t('Settings'), () => app.push({ name: 'settings' }), true],
   ];

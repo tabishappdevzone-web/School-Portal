@@ -392,6 +392,22 @@ A fixed-asset register (furniture, computers, depreciation) and purchase orders 
 | Reports | Stock on hand per store with value (CSV); consumption in a period by department, staff member or item (issues less returns, CSV); goods received by supplier; stock ledger per item (CSV); supplier list with spend in the last 12 months |
 | Access | New role **Store Keeper**: `inventory.manage` and `inventory.view`. School Admin: manage, view and `inventory.approve`. Principal: view and approve. Accountant: view and request. Teacher, Receptionist, Librarian, Transport Manager: `inventory.request` (own). Migration `016_inventory.sql` |
 
+### Release 2 in the mobile app
+
+The Expo app (`mobile/src/release2.tsx`) has the Release 2 features that parents, students and teachers use day to
+day. They are under **More**, shown by role and permission as in the web menu, and notifications open them directly.
+Planning and management work (PTM days, writing quizzes, uploading photos, running the library, transport, store
+and payroll) stays in the web portal.
+
+| Who | In the app |
+|---|---|
+| Parent | **PTM days**: book, change or cancel a time with each of the child's teachers (clashes marked), see a teacher running late, read the teacher's summary and next steps, rate the meeting. **Quizzes**: each child's quizzes and released results with answers. **Photo gallery**: albums, full-screen photos, report a photo, give or withdraw photo permission per child. **Library**: books out, due dates, late days and fines, history. **Transport**: route, stop, pickup and drop times, vehicle, driver and attendant (tap to call), monthly fare, bus location during runs when the school uses GPS |
+| Student | **Quizzes**: start, answer (saved every few seconds and when leaving the screen), timer from the server clock, automatic submit when time runs out, results and correct answers when released. Gallery, library and transport as above |
+| Teacher | **PTM day**: own schedule with student, guardian (tap to call) and status, running late (families waiting are told), block free times, mark attended / no-show, write notes for the family and staff-only notes. **My payslips**: each paid month with earnings, deductions and net pay. **Store requests**: new request (search items, see stock in the chosen store), follow status, cancel before issue. Gallery (own sections) and library |
+
+All Release 2 screens are in English and Urdu (RTL); most Urdu wording matches the web portal (`mobile/src/i18n-r2.ts`).
+PDFs (payslip, PTM schedule) and calendar files are downloaded from the web portal.
+
 ## Production notes
 
 - Set `NODE_ENV=production`, `DEV_EXPOSE_CODES=false`, `RATE_LIMIT_SCALE=1` (this
@@ -423,7 +439,7 @@ api/
                    integrations, lectures (+ video adapter), progress, ops (health/metrics/alerts), retention
   test/            end-to-end acceptance tests
 web/src/           pages, shell, API client, i18n (EN/UR)
-mobile/            Expo app: App.tsx, src/core.ts (API, offline cache, outbox), src/screens.tsx, src/push.ts
+mobile/            Expo app: App.tsx, src/core.ts (API, offline cache, outbox), src/screens.tsx, src/release2.tsx, src/push.ts
 docs/              SRS v2.4, OpenAPI contract, prototype, operations/ (runbook, checklists, reports), guides/ (per role)
 deploy/            Dockerfiles, nginx, docker-compose.prod.yml, .env.production.example
 loadtest/k6/       staging load test

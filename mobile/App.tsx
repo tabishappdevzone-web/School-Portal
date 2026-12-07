@@ -10,12 +10,20 @@ import {
   AttendanceScreen, DiaryScreen, FeesScreen, HomeScreen, LecturesScreen, MoreScreen, NotificationsScreen, ProgressDetail, ProgressScreen,
   ResultDetail, ResultsScreen, SettingsScreen, SignInScreen, TimetableScreen, UnsupportedRole,
 } from './src/screens';
+import { RELEASE2_SCREENS, release2Route } from './src/release2';
 
 /** Bottom navigation per role (SRS 7.1 / OD-10: Guardian, Student and Teacher apps). */
 const TABS: Record<string, [string, string, string][]> = {
   parent: [['home', 'Home', '⌂'], ['diary', 'Diary', '✎'], ['fees', 'Fees', '₨'], ['more', 'More', '☰']],
   student: [['home', 'Home', '⌂'], ['timetable', 'Timetable', '▦'], ['diary', 'Diary', '✎'], ['lectures', 'Lectures', '▶'], ['more', 'More', '☰']],
   teacher: [['home', 'Home', '⌂'], ['attendance', 'Attendance', '✓'], ['timetable', 'Timetable', '▦'], ['lectures', 'Lectures', '▶'], ['more', 'More', '☰']],
+};
+
+/** Screens opened on top of the tabs (More menu, notification taps). */
+const STACK: Record<string, (p: any) => React.ReactNode> = {
+  result: p => <ResultDetail {...p} />, results: () => <ResultsScreen />, progress: () => <ProgressScreen />, progressDetail: p => <ProgressDetail {...p} />,
+  lectures: () => <LecturesScreen />, timetable: () => <TimetableScreen />, notifications: () => <NotificationsScreen />, settings: () => <SettingsScreen />,
+  ...RELEASE2_SCREENS,
 };
 
 function Body() {
@@ -28,18 +36,14 @@ function Body() {
     else if (/^\/results/.test(link)) app.push({ name: 'results' });
     else if (/^\/lectures/.test(link)) app.setTab('lectures');
     else if (/^\/progress/.test(link)) app.push({ name: 'progress' });
-    else app.push({ name: 'notifications' });
+    else app.push(release2Route(link) ?? { name: 'notifications' });
   }), []);
   if (!app.ready) return <Loading />;
   if (!app.me) return <SignInScreen />;
   if (!SUPPORTED_ROLES.includes(app.me.activeRole)) return <UnsupportedRole />;
   const top = app.stack[app.stack.length - 1];
   const tabs = TABS[app.me.activeRole];
-  const screen = top ? (
-    top.name === 'result' ? <ResultDetail {...top.params} /> : top.name === 'results' ? <ResultsScreen /> : top.name === 'progress' ? <ProgressScreen />
-      : top.name === 'progressDetail' ? <ProgressDetail {...top.params} /> : top.name === 'lectures' ? <LecturesScreen /> : top.name === 'timetable' ? <TimetableScreen />
-        : top.name === 'notifications' ? <NotificationsScreen /> : <SettingsScreen />
-  ) : ({ home: <HomeScreen />, diary: <DiaryScreen />, fees: <FeesScreen />, more: <MoreScreen />, timetable: <TimetableScreen />, attendance: <AttendanceScreen />, lectures: <LecturesScreen /> } as Record<string, React.ReactElement>)[app.tab] ?? <HomeScreen />;
+  const screen = top ? (STACK[top.name] ?? STACK.settings)(top.params ?? {}) : ({ home: <HomeScreen />, diary: <DiaryScreen />, fees: <FeesScreen />, more: <MoreScreen />, timetable: <TimetableScreen />, attendance: <AttendanceScreen />, lectures: <LecturesScreen /> } as Record<string, React.ReactElement>)[app.tab] ?? <HomeScreen />;
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>{screen}</View>

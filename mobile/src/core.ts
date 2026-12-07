@@ -107,6 +107,7 @@ export const api = {
   get: <T = any>(p: string) => request<T>('GET', p),
   post: <T = any>(p: string, body: unknown = {}, o: { idempotent?: boolean } = {}) => request<T>('POST', p, { body, ...o }),
   put: <T = any>(p: string, body: unknown = {}) => request<T>('PUT', p, { body }),
+  patch: <T = any>(p: string, body: unknown = {}) => request<T>('PATCH', p, { body }),
   del: <T = any>(p: string, body?: unknown) => request<T>('DELETE', p, { body }),
 };
 

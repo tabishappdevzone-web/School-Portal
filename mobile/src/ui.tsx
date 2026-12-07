@@ -150,7 +150,7 @@ export function Chip({ label, tone = 'neutral' }: { label: string; tone?: 'ok' |
 export const Input = (p: TextInputProps & { label: string; error?: string }) => (
   <View style={{ gap: 4 }}>
     <Text style={{ color: C.text2, fontSize: 13 }}>{p.label}</Text>
-    <TextInput {...p} accessibilityLabel={p.label} placeholderTextColor="#98A2B3" style={[s.input, p.error && { borderColor: C.bad }]} />
+    <TextInput {...p} accessibilityLabel={p.label} placeholderTextColor="#98A2B3" style={[s.input, p.style, p.error && { borderColor: C.bad }]} />
     {p.error && <Text style={{ color: C.bad, fontSize: 12 }}>{p.error}</Text>}
   </View>
 );

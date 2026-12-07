@@ -1,3 +1,5 @@
+import { UR_R2 } from './i18n-r2';
+
 /** English / Urdu labels for the mobile app (SRS 7.1: Urdu with RTL layout). */
 const UR: Record<string, string> = {
   Home: 'ہوم', Diary: 'ڈائری', Fees: 'فیس', More: 'مزید', Timetable: 'ٹائم ٹیبل', Attendance: 'حاضری', Lectures: 'لیکچرز',
@@ -19,4 +21,4 @@ const UR: Record<string, string> = {
   'Your sign-in is protected. Never share your password or codes.': 'آپ کا سائن اِن محفوظ ہے۔ اپنا پاس ورڈ یا کوڈ کسی کو نہ بتائیں۔',
 };
 export type Lang = 'en' | 'ur';
-export const translate = (lang: Lang) => (s: string) => (lang === 'ur' ? UR[s] ?? s : s);
+export const translate = (lang: Lang) => (s: string) => (lang === 'ur' ? UR[s] ?? UR_R2[s] ?? s : s);
