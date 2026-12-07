@@ -1,5 +1,4 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
-import { UR_TEXT } from './i18n-ur';
 
 // English and Urdu at launch, Urdu in RTL (SRS 2.2, 7.1). Keys fall back to English.
 const ur: Record<string, string> = {
@@ -57,7 +56,14 @@ const ur: Record<string, string> = {
   Meetings: 'ملاقاتیں', Appointments: 'وقت کی بکنگ', Messages: 'پیغامات', Complaints: 'شکایات', 'Timetable editor': 'ٹائم ٹیبل ترتیب',
 };
 
-const dict: Record<string, string> = { ...UR_TEXT, ...ur };
+// The full page-text dictionary (~200 kB) loads only when someone uses Urdu, so English users never download it.
+const dict: Record<string, string> = { ...ur };
+let fullDict: Promise<void> | null = null;
+function loadUrdu() {
+  fullDict ??= import('./i18n-ur').then(m => { Object.assign(dict, m.UR_TEXT, ur); });
+  return fullDict;
+}
+if (localStorage.getItem('sp.lang') === 'ur') void loadUrdu();
 const URDU = /[؀-ۿ]/;
 
 /** Urdu for one piece of page text, keeping its surrounding spaces; null when there is none. */
@@ -85,7 +91,7 @@ const SKIP = 'script, style, textarea, code, pre, [contenteditable="true"], [dat
  * title and aria-label attributes, and keeps doing so as React updates the page. Only the text of existing
  * nodes is changed (never the node structure), so React keeps working normally. Switching back restores English.
  */
-function useDomUrdu(lang: Lang) {
+function useDomUrdu(lang: Lang, ready: boolean) {
   useEffect(() => {
     if (lang !== 'ur') return;
     const texts = new WeakMap<Text, { en: string; ur: string }>();
@@ -128,7 +134,7 @@ function useDomUrdu(lang: Lang) {
         for (const a of ATTRS) { const en = el.getAttribute(`data-en-${a}`); if (en != null) { el.setAttribute(a, en); el.removeAttribute(`data-en-${a}`); } }
       }
     };
-  }, [lang]);
+  }, [lang, ready]);
 }
 
 type Lang = 'en' | 'ur';
@@ -148,7 +154,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('sp.theme', theme);
     document.documentElement.dataset.theme = theme;
   }, [theme]);
-  useDomUrdu(lang);
+  const [urduReady, setUrduReady] = useState(false);
+  useEffect(() => {
+    if (lang === 'ur' && !urduReady) void loadUrdu().then(() => setUrduReady(true));
+  }, [lang, urduReady]);
+  useDomUrdu(lang, urduReady);
   const t = (s: string) => (lang === 'ur' ? dict[s] ?? s : s);
   return <Ctx.Provider value={{ lang, setLang, t, theme, toggleTheme: () => setTheme(x => (x === 'dark' ? 'light' : 'dark')) }}>{children}</Ctx.Provider>;
 }

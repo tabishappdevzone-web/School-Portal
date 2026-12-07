@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api, qs } from './api';
 import { useAuth } from './auth';
 import { useI18n } from './i18n';
-import { Icon, roleLabel, useToast, errorText } from './ui';
+import { Icon, Loading, roleLabel, useToast, errorText } from './ui';
 import { AnnouncementPopups, NotificationBell } from './Popups';
 
 type Item = { to: string; label: string; icon: string; show: boolean };
@@ -149,7 +149,7 @@ export default function Shell() {
             </div>
           </div>
         </header>
-        <main className="content" id="content"><Outlet /></main>
+        <main className="content" id="content"><Suspense fallback={<Loading />}><Outlet /></Suspense></main>
       </div>
       {me.activeRole !== 'super_admin' && <AnnouncementPopups />}
     </div>

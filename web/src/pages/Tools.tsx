@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { api, qs, tokens } from '../api';
 import { useSections, useSessions } from '../lookups';
 import { Card, Confirm, Empty, ErrorBox, Field, fmtDateTime, Icon, Loading, PageHead, Tabs, useAsync, usePaged, useToast, errorText } from '../ui';
@@ -130,7 +130,7 @@ export function AuditPage() {
       </div>
       {list.error ? <ErrorBox error={list.error} /> : <div className="card"><div className="tbl-wrap" tabIndex={0}><table className="tbl">
         <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th><th>IP</th></tr></thead>
-        <tbody>{list.rows.map((r: any) => <>
+        <tbody>{list.rows.map((r: any) => <Fragment key={r.id}>
           <tr key={r.id} style={{ cursor: 'pointer' }} onClick={() => setOpen(open === r.id ? null : r.id)}>
             <td className="small">{fmtDateTime(r.at)}</td><td>{r.actorName ?? <span className="muted">system / public</span>}</td><td><code>{r.action}</code></td>
             <td className="small">{r.entity}{r.entityId ? ` · ${r.entityId.slice(0, 8)}` : ''}</td><td className="small muted">{r.ip ?? ''}</td></tr>
@@ -138,7 +138,7 @@ export function AuditPage() {
             <div className="grid g2"><div><b className="small">Before</b><pre className="json">{JSON.stringify(r.oldValue, null, 1) ?? '—'}</pre></div>
               <div><b className="small">After</b><pre className="json">{JSON.stringify(r.newValue, null, 1) ?? '—'}</pre></div></div>
             <div className="muted small">Request ID {r.requestId}</div></td></tr>}
-        </>)}</tbody></table>
+        </Fragment>)}</tbody></table>
         {list.loading && <Loading />}
         {list.hasMore && <div className="tbl-foot"><button className="btn" onClick={list.loadMore}>Load more</button></div>}
       </div></div>}

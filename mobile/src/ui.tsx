@@ -170,7 +170,8 @@ export function ChildPicker() {
   return <Row>{me.linkedStudents.map(k => <Pressable key={k.id} onPress={() => setChild(k.id)} accessibilityRole="button" accessibilityState={{ selected: k.id === child }}
     style={[s.chipBtn, k.id === child && { backgroundColor: C.accent, borderColor: C.accent }]}><Text style={{ color: k.id === child ? '#fff' : C.text, fontSize: 13 }}>{k.fullName.split(' ')[0]}</Text></Pressable>)}</Row>;
 }
-export const studentFor = (me: Me | null, child: string) => (me?.activeRole === 'student' ? me.studentId ?? '' : child);
+/** The student a family screen shows: own record for a student, the chosen child for a parent, none for staff. */
+export const studentFor = (me: Me | null, child: string) => (me?.activeRole === 'student' ? me.studentId ?? '' : me?.activeRole === 'parent' ? child : '');
 export { ApiError };
 
 export const s = StyleSheet.create({

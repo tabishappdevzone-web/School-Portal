@@ -1,4 +1,4 @@
-import { StrictMode, ReactNode } from 'react';
+import { ComponentType, lazy, ReactNode, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import './prototype.css';
@@ -8,38 +8,84 @@ import { AuthProvider, useAuth } from './auth';
 import { ToastProvider, Loading } from './ui';
 import Shell from './Shell';
 import Login, { TokenPage } from './pages/Login';
-import { PublicAdmission, TrackApplication } from './pages/PublicAdmission';
 import Dashboard from './pages/Dashboard';
-import { StudentsList, StudentProfile } from './pages/Students';
-import { AdmissionsList, ApplicationDetail } from './pages/Admissions';
-import { StaffList, StaffProfile } from './pages/Staff';
-import { UsersList, UserDetail, RolesPage } from './pages/Users';
-import Setup from './pages/Setup';
-import { ImportPage, PromotionPage, AuditPage, OutboxPage } from './pages/Tools';
-import Account from './pages/Account';
-import { CertificateSettingsPage, CorrectionsPage, IdScanPage } from './pages/Records';
-import Platform from './pages/Platform';
-import { TimetableEditor, TimetablePage } from './pages/Timetable';
-import { AttendancePage } from './pages/Attendance';
-import { LeavePage, SubstitutionsPage } from './pages/Leave';
-import { DiaryPage, HomeworkPage } from './pages/Diary';
-import { PlannerDetail, PlannersPage } from './pages/Planners';
-import { AnnouncementsPage, CalendarPage, NoticesPage, NotificationsPage } from './pages/Notices';
-import { AppointmentsPage, MeetingsPage } from './pages/Meetings';
-import { ComplaintsPage, MessagesPage } from './pages/Messages';
-import { FeesPage, PaymentResultPage, SandboxPayPage } from './pages/Fees';
-import { ExamDetail, ExamsPage, HoldsPage, MarksListPage, MarksSheetPage, ResultsPage } from './pages/Exams';
-import { IntegrationsPage } from './pages/Integrations';
-import { LecturesPage, LiveRoomPage, RecordingPage } from './pages/Lectures';
-import { ProgressPage } from './pages/Progress';
-import { PlatformOpsPage, RetentionPage, SecurityPage } from './pages/Operations';
-import { BookDetailPage, LibraryPage } from './pages/Library';
-import { RouteDetailPage, TransportPage } from './pages/Transport';
-import { AttemptPage, QuizDetailPage, QuizzesPage } from './pages/Quizzes';
-import { AlbumPage, GalleryPage } from './pages/Gallery';
-import { PtmDayPage, PtmPage } from './pages/PTM';
-import { MyPayslipsPage, PayrollPage, PayrollRunPage } from './pages/Payroll';
-import { InventoryPage } from './pages/Inventory';
+
+/** Loads a named page export on first visit, so each page module becomes its own chunk. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function page<M extends Record<K, ComponentType<any>>, K extends keyof M>(load: () => Promise<M>, name: K) {
+  return lazy(() => load().then((m) => ({ default: m[name] })));
+}
+
+const PublicAdmission = page(() => import('./pages/PublicAdmission'), 'PublicAdmission');
+const TrackApplication = page(() => import('./pages/PublicAdmission'), 'TrackApplication');
+const StudentsList = page(() => import('./pages/Students'), 'StudentsList');
+const StudentProfile = page(() => import('./pages/Students'), 'StudentProfile');
+const AdmissionsList = page(() => import('./pages/Admissions'), 'AdmissionsList');
+const ApplicationDetail = page(() => import('./pages/Admissions'), 'ApplicationDetail');
+const StaffList = page(() => import('./pages/Staff'), 'StaffList');
+const StaffProfile = page(() => import('./pages/Staff'), 'StaffProfile');
+const UsersList = page(() => import('./pages/Users'), 'UsersList');
+const UserDetail = page(() => import('./pages/Users'), 'UserDetail');
+const RolesPage = page(() => import('./pages/Users'), 'RolesPage');
+const Setup = lazy(() => import('./pages/Setup'));
+const ImportPage = page(() => import('./pages/Tools'), 'ImportPage');
+const PromotionPage = page(() => import('./pages/Tools'), 'PromotionPage');
+const AuditPage = page(() => import('./pages/Tools'), 'AuditPage');
+const OutboxPage = page(() => import('./pages/Tools'), 'OutboxPage');
+const Account = lazy(() => import('./pages/Account'));
+const CertificateSettingsPage = page(() => import('./pages/Records'), 'CertificateSettingsPage');
+const CorrectionsPage = page(() => import('./pages/Records'), 'CorrectionsPage');
+const IdScanPage = page(() => import('./pages/Records'), 'IdScanPage');
+const Platform = lazy(() => import('./pages/Platform'));
+const TimetableEditor = page(() => import('./pages/Timetable'), 'TimetableEditor');
+const TimetablePage = page(() => import('./pages/Timetable'), 'TimetablePage');
+const AttendancePage = page(() => import('./pages/Attendance'), 'AttendancePage');
+const LeavePage = page(() => import('./pages/Leave'), 'LeavePage');
+const SubstitutionsPage = page(() => import('./pages/Leave'), 'SubstitutionsPage');
+const DiaryPage = page(() => import('./pages/Diary'), 'DiaryPage');
+const HomeworkPage = page(() => import('./pages/Diary'), 'HomeworkPage');
+const PlannerDetail = page(() => import('./pages/Planners'), 'PlannerDetail');
+const PlannersPage = page(() => import('./pages/Planners'), 'PlannersPage');
+const AnnouncementsPage = page(() => import('./pages/Notices'), 'AnnouncementsPage');
+const CalendarPage = page(() => import('./pages/Notices'), 'CalendarPage');
+const NoticesPage = page(() => import('./pages/Notices'), 'NoticesPage');
+const NotificationsPage = page(() => import('./pages/Notices'), 'NotificationsPage');
+const AppointmentsPage = page(() => import('./pages/Meetings'), 'AppointmentsPage');
+const MeetingsPage = page(() => import('./pages/Meetings'), 'MeetingsPage');
+const ComplaintsPage = page(() => import('./pages/Messages'), 'ComplaintsPage');
+const MessagesPage = page(() => import('./pages/Messages'), 'MessagesPage');
+const FeesPage = page(() => import('./pages/Fees'), 'FeesPage');
+const PaymentResultPage = page(() => import('./pages/Fees'), 'PaymentResultPage');
+const SandboxPayPage = page(() => import('./pages/Fees'), 'SandboxPayPage');
+const ExamDetail = page(() => import('./pages/Exams'), 'ExamDetail');
+const ExamsPage = page(() => import('./pages/Exams'), 'ExamsPage');
+const HoldsPage = page(() => import('./pages/Exams'), 'HoldsPage');
+const MarksListPage = page(() => import('./pages/Exams'), 'MarksListPage');
+const MarksSheetPage = page(() => import('./pages/Exams'), 'MarksSheetPage');
+const ResultsPage = page(() => import('./pages/Exams'), 'ResultsPage');
+const IntegrationsPage = page(() => import('./pages/Integrations'), 'IntegrationsPage');
+const LecturesPage = page(() => import('./pages/Lectures'), 'LecturesPage');
+const LiveRoomPage = page(() => import('./pages/Lectures'), 'LiveRoomPage');
+const RecordingPage = page(() => import('./pages/Lectures'), 'RecordingPage');
+const ProgressPage = page(() => import('./pages/Progress'), 'ProgressPage');
+const PlatformOpsPage = page(() => import('./pages/Operations'), 'PlatformOpsPage');
+const RetentionPage = page(() => import('./pages/Operations'), 'RetentionPage');
+const SecurityPage = page(() => import('./pages/Operations'), 'SecurityPage');
+const BookDetailPage = page(() => import('./pages/Library'), 'BookDetailPage');
+const LibraryPage = page(() => import('./pages/Library'), 'LibraryPage');
+const RouteDetailPage = page(() => import('./pages/Transport'), 'RouteDetailPage');
+const TransportPage = page(() => import('./pages/Transport'), 'TransportPage');
+const AttemptPage = page(() => import('./pages/Quizzes'), 'AttemptPage');
+const QuizDetailPage = page(() => import('./pages/Quizzes'), 'QuizDetailPage');
+const QuizzesPage = page(() => import('./pages/Quizzes'), 'QuizzesPage');
+const AlbumPage = page(() => import('./pages/Gallery'), 'AlbumPage');
+const GalleryPage = page(() => import('./pages/Gallery'), 'GalleryPage');
+const PtmDayPage = page(() => import('./pages/PTM'), 'PtmDayPage');
+const PtmPage = page(() => import('./pages/PTM'), 'PtmPage');
+const MyPayslipsPage = page(() => import('./pages/Payroll'), 'MyPayslipsPage');
+const PayrollPage = page(() => import('./pages/Payroll'), 'PayrollPage');
+const PayrollRunPage = page(() => import('./pages/Payroll'), 'PayrollRunPage');
+const InventoryPage = page(() => import('./pages/Inventory'), 'InventoryPage');
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { me, ready } = useAuth();
@@ -57,6 +103,7 @@ function PublicOnly({ children }: { children: ReactNode }) {
 
 function App() {
   return (
+    <Suspense fallback={<Loading />}>
     <Routes>
       <Route path="/sign-in" element={<PublicOnly><Login /></PublicOnly>} />
       <Route path="/accept-invite" element={<TokenPage mode="invite" />} />
@@ -140,6 +187,7 @@ function App() {
         <Route path="*" element={<div className="empty"><h2>Page not found</h2></div>} />
       </Route>
     </Routes>
+    </Suspense>
   );
 }
 

@@ -8,7 +8,11 @@ export function useChild() {
   const { me } = useAuth();
   const kids = me?.linkedStudents ?? [];
   const [picked, setPicked] = useState<string>(() => new URLSearchParams(location.search).get('student') || kids[0]?.id || '');
-  const studentId = me?.activeRole === 'student' ? me.studentId ?? '' : picked;
+  // Staff who are also parents (e.g. a teacher with a child here) must not get their own child in staff views;
+  // they only follow an explicit ?student= link.
+  const studentId = me?.activeRole === 'student' ? me.studentId ?? ''
+    : me?.activeRole === 'parent' ? picked
+    : new URLSearchParams(location.search).get('student') ?? '';
   const picker = me?.activeRole === 'parent' && kids.length > 0 ? h('div', { className: 'filterchips', style: { marginBottom: 12 } },
     kids.map(k => h('button', { key: k.id, className: `fchip ${k.id === picked ? 'on' : ''}`, onClick: () => setPicked(k.id) }, `${k.fullName} · ${k.classSection ?? ''}`))) : null;
   return { studentId, picker, isFamily: me?.activeRole === 'parent' || me?.activeRole === 'student' };
