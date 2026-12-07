@@ -48,6 +48,7 @@ pre.json { background: var(--muted); padding: 8px; border-radius: var(--radius-s
 .lg-soft{position:absolute;inset:0;width:60%;height:100%;z-index:0;pointer-events:none}
 .lg-soft path{fill:#fff;opacity:.55}
 [dir="rtl"] .lg-soft{inset-inline-start:0;transform:scaleX(-1)}
+[dir="rtl"] .tbl-foot .pg .icon{transform:scaleX(-1)}
 [data-theme="dark"] .lg-soft path{fill:#1A2A3A;opacity:.5}
 .login .lg-bldg{top:34%;inset-inline-end:1.2%;width:clamp(200px,15vw,270px);color:rgba(170,200,230,.24)}
 @media (min-width:1001px){.login{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}}

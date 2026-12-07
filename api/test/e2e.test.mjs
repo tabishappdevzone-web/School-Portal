@@ -125,6 +125,38 @@ test('a teacher sees only students of assigned sections (FR-ACL-03)', async () =
   assert.equal((await api('GET', `/students/${outside.id}`, { token: teacher.accessToken })).status, 404);
 });
 
+test('list screens page by number with a total; scope and the cursor mode are unchanged', async () => {
+  const all = (await api('GET', '/students?limit=200', { token: admin.accessToken })).data.data;
+  const p1 = await api('GET', '/students?page=1&limit=20', { token: admin.accessToken });
+  assert.equal(p1.status, 200);
+  assert.deepEqual({ ...p1.data.page, nextCursor: undefined }, { nextCursor: undefined, limit: 20, number: 1, total: all.length, totalPages: Math.ceil(all.length / 20) });
+  assert.ok(!('_total' in p1.data.data[0]), 'the count column is not returned');
+  // Pages follow the same order as the full list, without gaps or repeats.
+  const last = p1.data.page.totalPages;
+  const pN = await api('GET', `/students?page=${last}&limit=20`, { token: admin.accessToken });
+  assert.equal(pN.data.data.length, all.length - (last - 1) * 20);
+  assert.deepEqual(pN.data.data.map(s => s.id), all.slice((last - 1) * 20).map(s => s.id));
+  assert.deepEqual(p1.data.data.map(s => s.id), all.slice(0, 20).map(s => s.id));
+  // Past the end: empty page, total still right.
+  const past = await api('GET', `/students?page=${last + 1}&limit=20`, { token: admin.accessToken });
+  assert.equal(past.data.data.length, 0);
+  // A teacher's total counts only their own sections.
+  const mine = (await api('GET', '/students?limit=200', { token: teacher.accessToken })).data.data.length;
+  assert.equal((await api('GET', '/students?page=1&limit=5', { token: teacher.accessToken })).data.page.total, mine);
+  // Bad page numbers are refused; the other lists page the same way.
+  assert.equal((await api('GET', '/students?page=0', { token: admin.accessToken })).status, 422);
+  assert.equal((await api('GET', '/students?page=abc', { token: admin.accessToken })).status, 422);
+  for (const path of ['/staff', '/users', '/admissions/applications', '/audit']) {
+    const r = await api('GET', `${path}?page=1&limit=5`, { token: admin.accessToken });
+    assert.equal(r.status, 200, path);
+    assert.ok(r.data.page.total >= r.data.data.length && r.data.page.number === 1, path);
+  }
+  // Without ?page the cursor still works (mobile app, API clients).
+  const c1 = await api('GET', '/students?limit=20', { token: admin.accessToken });
+  const c2 = await api('GET', `/students?limit=20&cursor=${c1.data.page.nextCursor}`, { token: admin.accessToken });
+  assert.deepEqual(c2.data.data.map(s => s.id), all.slice(20, 40).map(s => s.id));
+});
+
 test('restricted fields need their own permission and access is audited (FR-ACL-05, FR-STU-08)', async () => {
   const hamza = await findStudent(admin.accessToken, 'GR-00001');
   const p = await api('GET', `/students/${hamza.id}`, { token: principal.accessToken });

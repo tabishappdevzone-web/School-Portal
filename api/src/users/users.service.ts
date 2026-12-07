@@ -3,7 +3,7 @@ import { Db, Q } from '../db/db.service';
 import { config } from '../config';
 import { Errors } from '../common/errors';
 import { audit } from '../common/audit';
-import { decodeCursor, page, pageLimit } from '../common/util';
+import { paging, paged } from '../common/util';
 import { actor, AuthCtx, Scope, SCOPE_RANK } from '../auth/auth.context';
 import { invalidateUserSessions } from '../auth/auth.guard';
 import { issueUserToken } from '../auth/auth.service';
@@ -71,12 +71,12 @@ export async function ensureUser(
 export class UsersService {
   constructor(private readonly db: Db, private readonly messaging: MessagingService) {}
 
-  async list(a: AuthCtx, f: { q?: string; role?: string; status?: string; limit?: unknown; cursor?: unknown }) {
-    const limit = pageLimit(f.limit);
-    const cur = decodeCursor(f.cursor);
+  async list(a: AuthCtx, f: { q?: string; role?: string; status?: string; limit?: unknown; cursor?: unknown; page?: unknown }) {
+    const p = paging(f);
+    const { limit, cur } = p;
     return this.db.tx(a.tenantId, async q => {
       const rows = await q.many(
-        `SELECT u.id, u.full_name AS "fullName", u.email, u.mobile, u.status, u.mfa_enabled AS "mfaEnabled",
+        `SELECT COUNT(*) OVER()::int AS "_total", u.id, u.full_name AS "fullName", u.email, u.mobile, u.status, u.mfa_enabled AS "mfaEnabled",
                 u.last_login_at AS "lastLoginAt", u.locked_until AS "lockedUntil",
                 COALESCE((SELECT json_agg(json_build_object('code', r.code, 'name', r.name, 'campusId', ur.campus_id) ORDER BY r.name)
                    FROM user_role ur JOIN role r ON r.id = ur.role_id
@@ -87,9 +87,9 @@ export class UsersService {
             AND ($3::text IS NULL OR EXISTS (SELECT 1 FROM user_role ur JOIN role r ON r.id = ur.role_id
                    WHERE ur.user_id = u.id AND r.code = $3 AND (ur.valid_to IS NULL OR ur.valid_to >= current_date)))
             AND ($4::text IS NULL OR (u.full_name, u.id) > ($4, $5::uuid))
-          ORDER BY u.full_name, u.id LIMIT $6`,
-        [f.q || null, f.status || null, f.role || null, cur?.[0] ?? null, cur?.[1] ?? null, limit + 1]);
-      return page(rows, limit, r => [r.fullName, r.id]);
+          ORDER BY u.full_name, u.id LIMIT $6 OFFSET $7`,
+        [f.q || null, f.status || null, f.role || null, cur?.[0] ?? null, cur?.[1] ?? null, p.pageNo ? limit : limit + 1, p.offset]);
+      return paged(rows, p, r => [r.fullName, r.id]);
     });
   }
 

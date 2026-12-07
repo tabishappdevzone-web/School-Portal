@@ -4,7 +4,7 @@ import { api, qs } from '../api';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
 import { useCampuses, useRoles } from '../lookups';
-import { Card, Confirm, Empty, ErrorBox, Field, fmtDate, fmtDateTime, Icon, Initials, Loading, Modal, PageHead, roleLabel, StatusChip, useAsync, useForm, usePaged, useToast } from '../ui';
+import { Card, Confirm, Empty, ErrorBox, Field, fmtDate, fmtDateTime, Icon, Initials, Loading, Modal, PageHead, roleLabel, StatusChip, useAsync, useForm, usePaged, useToast, Pagination } from '../ui';
 
 export function UsersList() {
   const { can } = useAuth();
@@ -15,7 +15,7 @@ export function UsersList() {
   const [status, setStatus] = useState(params.get('status') || '');
   const [inviting, setInviting] = useState(false);
   const roles = useRoles();
-  const list = usePaged(c => api.get(`/users${qs({ q, role, status, cursor: c })}`), [q, role, status]);
+  const list = usePaged(p => api.get(`/users${qs({ q, role, status, page: p })}`), [q, role, status]);
   return (
     <>
       <PageHead title={t('Users')} sub="One identity per person; a person can hold several roles (e.g. teacher and parent)."
@@ -36,9 +36,9 @@ export function UsersList() {
               <td data-l="Last sign-in">{fmtDateTime(u.lastLoginAt)}</td>
               <td data-l={t('Status')}><StatusChip status={u.status} />{u.lockedUntil && new Date(u.lockedUntil) > new Date() && <span className="chip bad" style={{ marginInlineStart: 4 }}>locked</span>}</td></tr>))}</tbody>
         </table>
-        {list.loading && <Loading />}
+        {list.loading && !list.rows.length && <Loading />}
         {!list.loading && !list.rows.length && <Empty text={t('No records')} icon="i-user" />}
-        {list.hasMore && <div className="tbl-foot"><button className="btn" onClick={list.loadMore}>{t('Load more')}</button></div>}
+        <Pagination list={list} />
       </div></div>}
       {inviting && <InviteModal onClose={() => setInviting(false)} onDone={() => { setInviting(false); list.reload(); }} />}
     </>

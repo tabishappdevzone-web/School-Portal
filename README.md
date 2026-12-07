@@ -136,7 +136,7 @@ shared notes and ratings, office planning and reports, booking window and remind
 (salary history, encrypted bank details, advances, absence deductions, adjustments kept on recalculation,
 maker-checker approval, payslips only to their owner once paid) and inventory (weighted average cost,
 stock never below zero, append-only ledger, transfers, requests with approval above the limit and partial issue,
-reports and low-stock alerts) — **107 tests in total**.
+reports and low-stock alerts), and numbered paging of the list screens — **108 tests in total**.
 
 The demo data is generated relative to today's date: one teacher (Kamran Akhtar)
 is absent today so substitutions can be shown, and today's attendance is left

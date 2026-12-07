@@ -1,6 +1,6 @@
 import { cloneElement, createContext, isValidElement, ReactElement, ReactNode, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { ApiError } from './api';
-import { useT } from './i18n';
+import { useI18n, useT } from './i18n';
 
 export const Icon = ({ name, size = '', className = '' }: { name: string; size?: '' | 'sm' | 'lg'; className?: string }) => (
   <svg className={`icon ${size} ${className}`} aria-hidden="true"><use href={`#${name}`} /></svg>
@@ -45,30 +45,94 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   return { ...state, reload, setData: (d: T) => setState({ data: d, loading: false }) };
 }
 
-/** Cursor-paginated list with "load more". */
-export function usePaged<T>(fetchPage: (cursor?: string) => Promise<{ data: T[]; page: { nextCursor: string | null } } & Record<string, any>>, deps: unknown[]) {
+type PageInfo = { number: number; total: number; totalPages: number; limit: number };
+
+/** List with numbered pages (`?page=N` on the API). Goes back to page 1 when a filter (deps) changes. */
+export function usePaged<T>(fetchPage: (page: number) => Promise<{ data: T[]; page: PageInfo } & Record<string, any>>, deps: unknown[]) {
   const [rows, setRows] = useState<T[]>([]);
   const [extra, setExtra] = useState<Record<string, any>>({});
-  const [next, setNext] = useState<string | null>(null);
+  const [info, setInfo] = useState<PageInfo>({ number: 1, total: 0, totalPages: 1, limit: 50 });
+  const [pageNo, setPageNo] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>();
   const seq = useRef(0);
-  const load = useCallback(async (cursor?: string) => {
+  const fetcher = useRef(fetchPage);
+  fetcher.current = fetchPage;
+  const load = useCallback(async (p: number) => {
     const n = ++seq.current;
     setLoading(true);
     try {
-      const r = await fetchPage(cursor);
+      const r = await fetcher.current(p);
       if (n !== seq.current) return;
-      setRows(prev => (cursor ? [...prev, ...r.data] : r.data));
-      setNext(r.page.nextCursor);
+      // A page past the end (e.g. after records were removed) falls back to the last page.
+      if (!r.data.length && p > 1 && r.page.totalPages < p) { setPageNo(r.page.totalPages); return; }
+      setRows(r.data);
+      setInfo(r.page);
       const { data: _d, page: _p, ...rest } = r;
       setExtra(rest);
       setError(undefined);
     } catch (e) { if (n === seq.current) setError(e); } finally { if (n === seq.current) setLoading(false); }
+  }, []);
+  // A filter change starts again at page 1.
+  const depKey = JSON.stringify(deps);
+  const lastKey = useRef(depKey);
+  useEffect(() => {
+    if (lastKey.current !== depKey) { lastKey.current = depKey; if (pageNo !== 1) { setPageNo(1); return; } }
+    load(pageNo);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  useEffect(() => { load(); }, [load]);
-  return { rows, extra, loading, error, hasMore: !!next, loadMore: () => next && load(next), reload: () => load() };
+  }, [depKey, pageNo]);
+  return {
+    rows, extra, loading, error, page: info.number, total: info.total, totalPages: info.totalPages, limit: info.limit,
+    setPage: (p: number) => setPageNo(Math.min(Math.max(1, p), info.totalPages)), reload: () => load(pageNo),
+  };
+}
+
+/** Page numbers to show: all when few, otherwise first, last and the pages around the current one. */
+function pageItems(cur: number, last: number): (number | '…')[] {
+  if (last <= 7) return Array.from({ length: last }, (_, i) => i + 1);
+  const set = [1, last, cur - 1, cur, cur + 1].filter(n => n >= 1 && n <= last);
+  if (cur <= 4) set.push(2, 3, 4, 5);
+  if (cur >= last - 3) set.push(last - 4, last - 3, last - 2, last - 1);
+  const nums = [...new Set(set)].sort((a, b) => a - b);
+  const out: (number | '…')[] = [];
+  nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) out.push('…'); out.push(n); });
+  return out;
+}
+
+/** Table footer: "51–100 of 145" and ‹ 1 2 3 … 9 › for a usePaged list. */
+export function Pagination({ list }: { list: { page: number; total: number; totalPages: number; limit: number; loading: boolean; setPage: (p: number) => void } }) {
+  const { t, lang } = useI18n();
+  const ref = useRef<HTMLDivElement>(null);
+  if (!list.total) return null;
+  const from = (list.page - 1) * list.limit + 1;
+  const to = Math.min(list.total, list.page * list.limit);
+  const go = (p: number) => {
+    if (p === list.page) return;
+    list.setPage(p);
+    // Back to the top of the table so the new page is read from its first row.
+    const card = ref.current?.closest<HTMLElement>('.card');
+    if (card) { card.style.scrollMarginTop = '84px'; card.scrollIntoView({ block: 'start', behavior: 'smooth' }); } // clear of the sticky top bar
+  };
+  return (
+    <div className="tbl-foot" ref={ref}>
+      {/* Urdu puts the total first ("142 میں سے 1–50"); the range stays left-to-right so it never reads "50–1". */}
+      {(() => {
+        const range = <bdi dir="ltr">{from.toLocaleString()}–{to.toLocaleString()}</bdi>;
+        const total = <bdi>{list.total.toLocaleString()}</bdi>;
+        return <span>{lang === 'ur' ? <>{total} {t('of')} {range}</> : <>{range} {t('of')} {total}</>}</span>;
+      })()}
+      {list.totalPages > 1 && (
+        <nav className="pg" aria-label={t('Pages')}>
+          <button className="btn sm" disabled={list.page <= 1} onClick={() => go(list.page - 1)} aria-label={t('Previous page')}><Icon name="i-chev-l" size="sm" /></button>
+          {pageItems(list.page, list.totalPages).map((n, i) => n === '…'
+            ? <span key={`gap${i}`} className="muted" aria-hidden="true">…</span>
+            : <button key={n} className={`btn sm ${n === list.page ? 'primary' : ''}`} aria-current={n === list.page ? 'page' : undefined}
+                aria-label={`${t('Page')} ${n}`} onClick={() => go(n)} style={{ minWidth: 34 }}>{n}</button>)}
+          <button className="btn sm" disabled={list.page >= list.totalPages} onClick={() => go(list.page + 1)} aria-label={t('Next page')}><Icon name="i-chev-r" size="sm" /></button>
+        </nav>
+      )}
+    </div>
+  );
 }
 
 // ------------------------------------------------------------------ layout

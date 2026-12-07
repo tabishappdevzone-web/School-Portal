@@ -35,6 +35,24 @@ export function page<T>(rows: T[], limit: number, cursorOf: (row: T) => unknown[
   return { data, page: { nextCursor: hasMore ? encodeCursor(cursorOf(data[data.length - 1])) : null, limit } };
 }
 
+/**
+ * Paging for list endpoints: the cursor (Appendix D.1) by default, or numbered pages with `?page=N` for the
+ * portal's list screens. Queries select `COUNT(*) OVER()::int AS "_total"` and end in `LIMIT <limit> OFFSET <offset>`.
+ */
+export function paging(f: { limit?: unknown; cursor?: unknown; page?: unknown }) {
+  const limit = pageLimit(f.limit);
+  const n = f.page == null || f.page === '' ? null : Number(f.page);
+  if (n !== null && (!Number.isInteger(n) || n < 1 || n > 100000)) throw Errors.field('page', 'Page must be a whole number from 1');
+  return { limit, pageNo: n, cur: n ? null : decodeCursor(f.cursor), offset: n ? (n - 1) * limit : 0 };
+}
+/** Builds {data, page} for `paging()`; numbered pages also report the page number, total rows and total pages. */
+export function paged<T extends { _total?: number }>(rows: T[], p: ReturnType<typeof paging>, cursorOf: (row: T) => unknown[]) {
+  const total = rows[0]?._total ?? 0;
+  for (const r of rows) delete r._total;
+  if (!p.pageNo) return page(rows, p.limit, cursorOf);
+  return { data: rows, page: { nextCursor: null, limit: p.limit, number: p.pageNo, total, totalPages: Math.max(1, Math.ceil(total / p.limit)) } };
+}
+
 // ---- Idempotency-Key (Appendix D.1) ----
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function requireIdempotencyKey(raw: unknown): string {

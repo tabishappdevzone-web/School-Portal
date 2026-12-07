@@ -5,7 +5,7 @@ import { config } from '../config';
 import { Errors } from '../common/errors';
 import { audit, AuditActor } from '../common/audit';
 import { decrypt, encrypt, maskId, searchHash } from '../common/crypto';
-import { ageOn, decodeCursor, idempotent, nextCounter, page, pageLimit, rateLimit, todayIn } from '../common/util';
+import { ageOn, idempotent, nextCounter, rateLimit, todayIn, paging, paged } from '../common/util';
 import { actor, AuthCtx } from '../auth/auth.context';
 import { MessagingService } from '../messaging/messaging.service';
 import { createStudentIn } from '../students/students.service';
@@ -219,13 +219,13 @@ export class AdmissionsService {
   }
 
   // ------------------------------------------------------------ staff views
-  async list(a: AuthCtx, f: { status?: string; q?: string; classId?: string; duplicates?: string; limit?: unknown; cursor?: unknown }) {
-    const limit = pageLimit(f.limit);
-    const cur = decodeCursor(f.cursor);
+  async list(a: AuthCtx, f: { status?: string; q?: string; classId?: string; duplicates?: string; limit?: unknown; cursor?: unknown; page?: unknown }) {
+    const p = paging(f);
+    const { limit, cur } = p;
     const statuses = f.status ? f.status.split(',') : null;
     return this.db.tx(a.tenantId, async q => {
       const rows = await q.many(
-        `SELECT a.id, a.application_no AS "applicationNo", a.status, a.submitted_at AS "submittedAt", a.test_at AS "testAt",
+        `SELECT COUNT(*) OVER()::int AS "_total", a.id, a.application_no AS "applicationNo", a.status, a.submitted_at AS "submittedAt", a.test_at AS "testAt",
                 a.possible_duplicate AS "possibleDuplicate", a.form_data->'student'->>'fullName' AS "studentName",
                 a.form_data->'student'->>'dateOfBirth' AS "dateOfBirth", a.form_data->'student'->>'gender' AS gender,
                 a.form_data->'guardian'->>'fullName' AS "guardianName", a.guardian_mobile AS "guardianMobile",
@@ -238,10 +238,10 @@ export class AdmissionsService {
             AND ($3::uuid IS NULL OR a.class_id = $3)
             AND (NOT $4 OR a.possible_duplicate)
             AND ($5::timestamptz IS NULL OR (a.submitted_at, a.id) < ($5, $6::uuid))
-          ORDER BY a.submitted_at DESC, a.id DESC LIMIT $7`,
-        [statuses, f.q || null, f.classId || null, f.duplicates === 'true', cur?.[0] ?? null, cur?.[1] ?? null, limit + 1]);
+          ORDER BY a.submitted_at DESC, a.id DESC LIMIT $7 OFFSET $8`,
+        [statuses, f.q || null, f.classId || null, f.duplicates === 'true', cur?.[0] ?? null, cur?.[1] ?? null, p.pageNo ? limit : limit + 1, p.offset]);
       const counts = await q.many(`SELECT status, count(*)::int AS n FROM admission_application GROUP BY status`);
-      return { ...page(rows, limit, r => [r.submittedAt, r.id]), counts: Object.fromEntries(counts.map(c => [c.status, c.n])) };
+      return { ...paged(rows, p, r => [r.submittedAt, r.id]), counts: Object.fromEntries(counts.map(c => [c.status, c.n])) };
     });
   }
 

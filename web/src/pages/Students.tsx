@@ -5,10 +5,7 @@ import { CertificatesCard, ClearanceBox, CorrectionModal } from './Records';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
 import { useSections } from '../lookups';
-import {
-  Card, Confirm, Empty, ErrorBox, Field, fmtDate, Icon, Initials, Loading, Modal, PageHead, StatusChip, Tabs, today,
-  useAsync, useForm, usePaged, useToast, errorText,
-} from '../ui';
+import { Card, Confirm, Empty, ErrorBox, Field, fmtDate, Icon, Initials, Loading, Modal, PageHead, StatusChip, Tabs, today, useAsync, useForm, usePaged, useToast, errorText, Pagination } from '../ui';
 
 export function StudentsList() {
   const { me, can } = useAuth();
@@ -20,7 +17,7 @@ export function StudentsList() {
   const sectionId = params.get('sectionId') || '';
   const status = params.get('status') || '';
   const sections = useSections();
-  const list = usePaged(c => api.get(`/students${qs({ q, sectionId, status, cursor: c, limit: 50 })}`), [q, sectionId, status]);
+  const list = usePaged(p => api.get(`/students${qs({ q, sectionId, status, page: p, limit: 50 })}`), [q, sectionId, status]);
   const isFamily = ['parent', 'student'].includes(me!.activeRole);
   const title = me!.activeRole === 'parent' ? t('My children') : me!.activeRole === 'student' ? t('My profile') : t('Students');
   const setParam = (k: string, v: string) => { const p = new URLSearchParams(params); v ? p.set(k, v) : p.delete(k); setParams(p, { replace: true }); };
@@ -54,9 +51,9 @@ export function StudentsList() {
               ))}
             </tbody>
           </table>
-          {list.loading && <Loading />}
+          {list.loading && !list.rows.length && <Loading />}
           {!list.loading && !list.rows.length && <Empty text={t('No records')} icon="i-users" />}
-          {list.hasMore && <div className="tbl-foot"><button className="btn" onClick={list.loadMore}>{t('Load more')}</button></div>}
+          <Pagination list={list} />
         </div></div>
       )}
       {adding && <AddStudent onClose={() => setAdding(false)} onDone={id => { setAdding(false); list.reload(); }} />}

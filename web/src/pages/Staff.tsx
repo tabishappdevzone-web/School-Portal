@@ -4,7 +4,7 @@ import { api, qs } from '../api';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
 import { useCampuses, useRoles } from '../lookups';
-import { Card, Empty, ErrorBox, Field, fmtDate, Icon, Initials, Loading, Modal, PageHead, roleLabel, StatusChip, useAsync, useForm, usePaged, useToast } from '../ui';
+import { Card, Empty, ErrorBox, Field, fmtDate, Icon, Initials, Loading, Modal, PageHead, roleLabel, StatusChip, useAsync, useForm, usePaged, useToast, Pagination } from '../ui';
 
 export function StaffList() {
   const { can } = useAuth();
@@ -14,7 +14,7 @@ export function StaffList() {
   const [status, setStatus] = useState('');
   const [adding, setAdding] = useState(false);
   const campuses = useCampuses();
-  const list = usePaged(c => api.get(`/staff${qs({ q, campusId, status, cursor: c })}`), [q, campusId, status]);
+  const list = usePaged(p => api.get(`/staff${qs({ q, campusId, status, page: p })}`), [q, campusId, status]);
   return (
     <>
       <PageHead title={t('Staff')} actions={can('staff.manage') && <button className="btn primary" onClick={() => setAdding(true)}><Icon name="i-plus" size="sm" /> Add staff</button>} />
@@ -32,9 +32,9 @@ export function StaffList() {
               <td data-l={t('Campus')}>{s.campusName}</td><td data-l="Login">{s.accountStatus ? <StatusChip status={s.accountStatus} /> : <span className="muted">none</span>}</td>
               <td data-l={t('Status')}><StatusChip status={s.status} /></td></tr>))}</tbody>
         </table>
-        {list.loading && <Loading />}
+        {list.loading && !list.rows.length && <Loading />}
         {!list.loading && !list.rows.length && <Empty text={t('No records')} icon="i-briefcase" />}
-        {list.hasMore && <div className="tbl-foot"><button className="btn" onClick={list.loadMore}>{t('Load more')}</button></div>}
+        <Pagination list={list} />
       </div></div>}
       {adding && <StaffForm onClose={() => setAdding(false)} onDone={() => { setAdding(false); list.reload(); }} />}
     </>

@@ -2925,4 +2925,8 @@ export const UR_TEXT: Record<string, string> = {
   "Store request approved, rejected or cancelled": "اسٹور درخواست منظور، مسترد یا منسوخ",
   "Store items ready": "اسٹور کی اشیاء تیار",
   "Store items low in stock": "اسٹور میں اشیاء کم",
+  "Page": "صفحہ",
+  "Pages": "صفحات",
+  "Previous page": "پچھلا صفحہ",
+  "Next page": "اگلا صفحہ",
 };

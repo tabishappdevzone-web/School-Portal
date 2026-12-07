@@ -4,7 +4,7 @@ import { config } from '../config';
 import { Errors } from '../common/errors';
 import { audit } from '../common/audit';
 import { decrypt, encrypt, maskId, searchHash } from '../common/crypto';
-import { decodeCursor, nextCounter, page, pageLimit } from '../common/util';
+import { nextCounter, paging, paged } from '../common/util';
 import { actor, AuthCtx } from '../auth/auth.context';
 import { MessagingService } from '../messaging/messaging.service';
 import { ensureUser, grantRoles, resolveRoles } from '../users/users.service';
@@ -20,12 +20,12 @@ export interface StaffInput {
 export class StaffService {
   constructor(private readonly db: Db, private readonly messaging: MessagingService) {}
 
-  async list(a: AuthCtx, f: { q?: string; campusId?: string; status?: string; department?: string; limit?: unknown; cursor?: unknown }) {
-    const limit = pageLimit(f.limit);
-    const cur = decodeCursor(f.cursor);
+  async list(a: AuthCtx, f: { q?: string; campusId?: string; status?: string; department?: string; limit?: unknown; cursor?: unknown; page?: unknown }) {
+    const p = paging(f);
+    const { limit, cur } = p;
     return this.db.tx(a.tenantId, async q => {
       const rows = await q.many(
-        `SELECT s.id, s.employee_no AS "employeeNo", s.full_name AS "fullName", s.designation, s.department, s.campus_id AS "campusId",
+        `SELECT COUNT(*) OVER()::int AS "_total", s.id, s.employee_no AS "employeeNo", s.full_name AS "fullName", s.designation, s.department, s.campus_id AS "campusId",
                 c.name AS "campusName", s.status, s.joining_date AS "joiningDate", s.gender, u.email, u.mobile, u.status AS "accountStatus",
                 (SELECT count(*)::int FROM teacher_assignment ta WHERE ta.staff_id = s.id AND (ta.valid_to IS NULL OR ta.valid_to >= current_date)) AS "assignmentCount"
            FROM staff s JOIN campus c ON c.id = s.campus_id LEFT JOIN app_user u ON u.id = s.user_id
@@ -33,9 +33,9 @@ export class StaffService {
             AND ($2::uuid IS NULL OR s.campus_id = $2) AND ($3::text IS NULL OR s.status = $3)
             AND ($4::text IS NULL OR s.department = $4)
             AND ($5::text IS NULL OR (s.full_name, s.id) > ($5, $6::uuid))
-          ORDER BY s.full_name, s.id LIMIT $7`,
-        [f.q || null, f.campusId || null, f.status || null, f.department || null, cur?.[0] ?? null, cur?.[1] ?? null, limit + 1]);
-      return page(rows, limit, r => [r.fullName, r.id]);
+          ORDER BY s.full_name, s.id LIMIT $7 OFFSET $8`,
+        [f.q || null, f.campusId || null, f.status || null, f.department || null, cur?.[0] ?? null, cur?.[1] ?? null, p.pageNo ? limit : limit + 1, p.offset]);
+      return paged(rows, p, r => [r.fullName, r.id]);
     });
   }
 

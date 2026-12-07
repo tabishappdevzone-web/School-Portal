@@ -4,7 +4,7 @@ import { config } from '../config';
 import { Errors } from '../common/errors';
 import { audit, AuditActor } from '../common/audit';
 import { decrypt, encrypt, maskId, searchHash } from '../common/crypto';
-import { decodeCursor, nextCounter, page, pageLimit } from '../common/util';
+import { nextCounter, paging, paged } from '../common/util';
 import { actor, AuthCtx } from '../auth/auth.context';
 import { invalidateUserSessions } from '../auth/auth.guard';
 import { MessagingService } from '../messaging/messaging.service';
@@ -122,13 +122,13 @@ export async function linkGuardianIn(q: Q, messaging: MessagingService, act: Aud
 export class StudentsService {
   constructor(private readonly db: Db, private readonly messaging: MessagingService) {}
 
-  async list(a: AuthCtx, f: { q?: string; sectionId?: string; classId?: string; sessionId?: string; status?: string; limit?: unknown; cursor?: unknown }) {
-    const limit = pageLimit(f.limit);
-    const cur = decodeCursor(f.cursor);
+  async list(a: AuthCtx, f: { q?: string; sectionId?: string; classId?: string; sessionId?: string; status?: string; limit?: unknown; cursor?: unknown; page?: unknown }) {
+    const p = paging(f);
+    const { limit, cur } = p;
     const basic = isBasicViewer(a);
     return this.db.tx(a.tenantId, async q => {
       const rows = await q.many(
-        `SELECT s.id, s.gr_no AS "grNo", s.full_name AS "fullName", s.gender, s.status, s.photo_file_id AS "photoFileId",
+        `SELECT COUNT(*) OVER()::int AS "_total", s.id, s.gr_no AS "grNo", s.full_name AS "fullName", s.gender, s.status, s.photo_file_id AS "photoFileId",
                 ${basic ? 'NULL' : 's.date_of_birth'} AS "dateOfBirth",
                 e.id AS "enrolmentId", e.roll_no AS "rollNo", e.section_id AS "sectionId", c.name || '-' || sec.name AS "classSection",
                 ${basic ? 'NULL' : `(SELECT g.full_name FROM student_guardian sg JOIN guardian g ON g.id = sg.guardian_id
@@ -146,10 +146,10 @@ export class StudentsService {
             AND ($9::uuid IS NULL OR sec.class_id = $9)
             AND (CASE WHEN $10::text IS NULL THEN s.status = 'active' WHEN $10 = 'all' THEN true ELSE s.status = $10 END)
             AND ($11::text IS NULL OR (s.full_name, s.id) > ($11, $12::uuid))
-          ORDER BY s.full_name, s.id LIMIT $13`,
+          ORDER BY s.full_name, s.id LIMIT $13 OFFSET $14`,
         [...scopeParams(a), f.q || null, f.sectionId || null, f.sessionId || null, f.classId || null, f.status || null,
-          cur?.[0] ?? null, cur?.[1] ?? null, limit + 1]);
-      return page(rows, limit, r => [r.fullName, r.id]);
+          cur?.[0] ?? null, cur?.[1] ?? null, p.pageNo ? limit : limit + 1, p.offset]);
+      return paged(rows, p, r => [r.fullName, r.id]);
     });
   }
 

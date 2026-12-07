@@ -4,9 +4,7 @@ import { api, download, openFile, qs } from '../api';
 import { useAuth } from '../auth';
 import { useT } from '../i18n';
 import { useClasses, useSections } from '../lookups';
-import {
-  Card, Empty, ErrorBox, Field, fmtDate, fmtDateTime, Icon, Loading, Modal, PageHead, StatusChip, Tabs, useAsync, useForm, usePaged, useToast, errorText,
-} from '../ui';
+import { Card, Empty, ErrorBox, Field, fmtDate, fmtDateTime, Icon, Loading, Modal, PageHead, StatusChip, Tabs, useAsync, useForm, usePaged, useToast, errorText, Pagination } from '../ui';
 
 const OPEN = 'submitted,under_review,info_requested,test_scheduled,waitlisted';
 
@@ -19,7 +17,7 @@ export function AdmissionsList() {
   const [newApp, setNewApp] = useState(false);
   const [newInq, setNewInq] = useState(false);
   const status = view === 'open' ? OPEN : view === 'all' || view === 'inquiries' ? '' : view;
-  const list = usePaged(c => api.get(`/admissions/applications${qs({ status, q, cursor: c, duplicates: view === 'duplicates' ? 'true' : '' })}`), [status, q, view]);
+  const list = usePaged(p => api.get(`/admissions/applications${qs({ status, q, page: p, duplicates: view === 'duplicates' ? 'true' : '' })}`), [status, q, view]);
   const inquiries = useAsync(() => (view === 'inquiries' ? api.get('/admissions/inquiries') : Promise.resolve([])), [view]);
   const counts: Record<string, number> = list.extra.counts ?? {};
   const openCount = OPEN.split(',').reduce((n, s) => n + (counts[s] ?? 0), 0);
@@ -60,9 +58,9 @@ export function AdmissionsList() {
                 <td data-l={t('Status')}><StatusChip status={a.status} /></td>
               </tr>))}</tbody>
           </table>
-          {list.loading && <Loading />}
+          {list.loading && !list.rows.length && <Loading />}
           {!list.loading && !list.rows.length && <Empty text="No applications here" icon="i-user-plus" />}
-          {list.hasMore && <div className="tbl-foot"><button className="btn" onClick={list.loadMore}>{t('Load more')}</button></div>}
+          <Pagination list={list} />
         </div></div>}
       </>}
       {newApp && <WalkInApplication onClose={() => setNewApp(false)} />}

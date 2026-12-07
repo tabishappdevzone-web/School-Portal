@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { api, qs, tokens } from '../api';
 import { useSections, useSessions } from '../lookups';
-import { Card, Confirm, Empty, ErrorBox, Field, fmtDateTime, Icon, Loading, PageHead, Tabs, useAsync, usePaged, useToast, errorText } from '../ui';
+import { Card, Confirm, Empty, ErrorBox, Field, fmtDateTime, Icon, Loading, PageHead, Tabs, useAsync, usePaged, useToast, errorText, Pagination } from '../ui';
 
 export function ImportPage() {
   const [kind, setKind] = useState<'students' | 'staff' | 'opening_balances'>('students');
@@ -118,7 +118,7 @@ export function PromotionPage() {
 export function AuditPage() {
   const [action, setAction] = useState('');
   const [open, setOpen] = useState<string | null>(null);
-  const list = usePaged(c => api.get(`/audit${qs({ action, cursor: c })}`), [action]);
+  const list = usePaged(p => api.get(`/audit${qs({ action, page: p })}`), [action]);
   return (
     <>
       <PageHead title="Audit log" sub="Append-only record of sign-ins, changes and restricted-data access. Restricted values are redacted." />
@@ -139,8 +139,8 @@ export function AuditPage() {
               <div><b className="small">After</b><pre className="json">{JSON.stringify(r.newValue, null, 1) ?? '—'}</pre></div></div>
             <div className="muted small">Request ID {r.requestId}</div></td></tr>}
         </Fragment>)}</tbody></table>
-        {list.loading && <Loading />}
-        {list.hasMore && <div className="tbl-foot"><button className="btn" onClick={list.loadMore}>Load more</button></div>}
+        {list.loading && !list.rows.length && <Loading />}
+        <Pagination list={list} />
       </div></div>}
     </>
   );
