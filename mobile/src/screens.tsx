@@ -195,9 +195,9 @@ export function HomeScreen() {
         </Card>)
       ) : null}
       {today.data && <><H>{app.t('Today')}</H>
-        {(today.data.data.days?.[0]?.slots ?? []).length === 0 ? <Empty text={today.data.data.days?.[0]?.holiday ? `Holiday: ${today.data.data.days[0].holiday}` : 'No periods today'} />
-          : today.data.data.days[0].slots.map((p: any, i: number) => <Card key={i}><Row><Chip label={`P${p.periodNo}`} tone="accent" /><T bold>{p.subjectName}</T>
-            <T muted small>{p.startsAt}–{p.endsAt} · {me!.activeRole === 'teacher' ? p.sectionLabel : p.teacherName}{p.room ? ` · ${p.room}` : ''}</T>{p.substitute && <Chip label="substitution" tone="warn" />}</Row></Card>)}</>}
+        {!hasDay(today.data.data.days?.[0]) ? <Empty text={today.data.data.days?.[0]?.holiday ? `Holiday: ${today.data.data.days[0].holiday}` : 'No periods today'} />
+          : withBreaks(today.data.data.days[0]).map((x, i) => x.kind === 'break' ? <BreakCard key={`b${i}`} b={x.b} /> : <Card key={i}><Row><Chip label={`P${x.p.periodNo}`} tone="accent" /><T bold>{x.p.subjectName}</T>
+            <T muted small>{x.p.startsAt}–{x.p.endsAt} · {me!.activeRole === 'teacher' ? x.p.sectionLabel : x.p.teacherName}{x.p.room ? ` · ${x.p.room}` : ''}</T>{x.p.substitute && <Chip label="substitution" tone="warn" />}</Row></Card>)}</>}
       {(lectures.data ?? []).filter((l: any) => ['scheduled', 'live'].includes(l.status)).length > 0 && <><H>{app.t('Online lectures')}</H>
         {lectures.data!.filter((l: any) => ['scheduled', 'live'].includes(l.status)).map((l: any) => <LectureCard key={l.id} l={l} onChange={lectures.reload} />)}</>}
       {d.data && (d.data.data.notices ?? []).length > 0 && <><H>Notices</H>{d.data.data.notices.slice(0, 3).map((n: any) => <Card key={n.id}><T>{n.title}</T><T small muted>{fmtDate(n.publishAt)}</T></Card>)}</>}
@@ -241,6 +241,33 @@ export function DiaryScreen() {
 }
 
 // =============================================================== timetable
+type DayItem = { kind: 'slot'; p: any; at: string } | { kind: 'break'; b: any; at: string };
+
+/** A day's periods with the breaks in between, in time order. Breaks come from the bell schedule; a teacher's carry their break duty. */
+function withBreaks(day: any): DayItem[] {
+  const items: DayItem[] = [
+    ...(day?.slots ?? []).map((p: any) => ({ kind: 'slot' as const, p, at: p.startsAt })),
+    ...(day?.breaks ?? []).map((b: any) => ({ kind: 'break' as const, b, at: b.startsAt })),
+  ];
+  return items.sort((x, y) => x.at.localeCompare(y.at));
+}
+/** Something to show for the day: a period, or a break duty on a day without periods. */
+const hasDay = (day: any) => !!day && !day.holiday && ((day.slots ?? []).length > 0 || (day.breaks ?? []).some((b: any) => b.duties?.length));
+
+function BreakCard({ b }: { b: any }) {
+  const app = useApp();
+  const duties: any[] = b.duties ?? [];
+  if (!duties.length) return (
+    <View accessible accessibilityLabel={`${app.t('Break')} ${b.startsAt}–${b.endsAt}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: C.border }}>
+      <Chip label={app.t('Break')} /><T muted small>{b.startsAt}–{b.endsAt}</T>
+    </View>);
+  return (
+    <Card style={{ backgroundColor: C.warnSoft, borderColor: C.warn }}>
+      <Row><Chip label={app.t('Break duty')} tone="warn" /><T bold>{duties.map(d => d.area).join(', ')}</T></Row>
+      <T small muted>{b.startsAt}–{b.endsAt}{duties.some(d => d.note) ? ` · ${duties.filter(d => d.note).map(d => d.note).join(', ')}` : ''}</T>
+    </Card>);
+}
+
 export function TimetableScreen() {
   const app = useApp();
   const sid = app.me!.activeRole === 'parent' ? app.child : undefined;
@@ -257,9 +284,9 @@ export function TimetableScreen() {
         <Row>{days.map((x: any, i: number) => <Pressable key={x.date} onPress={() => setDay(i)} accessibilityRole="button" accessibilityState={{ selected: i === day }}
           style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: i === day ? C.accent : '#fff', borderWidth: 1, borderColor: C.border }}>
           <Text style={{ color: i === day ? '#fff' : C.text, fontSize: 13 }}>{['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][x.dow]}</Text></Pressable>)}</Row>
-        {!cur ? <Empty text="No timetable" /> : cur.holiday ? <Card><T>Holiday: {cur.holiday}</T></Card> : !cur.slots.length ? <Empty text="No periods" /> :
-          cur.slots.map((p: any, i: number) => <Card key={i}><Row><Chip label={`P${p.periodNo}`} tone="accent" /><T bold>{p.subjectName}</T>{p.substitute && <Chip label="substitution" tone="warn" />}</Row>
-            <T small muted>{p.startsAt}–{p.endsAt} · {app.me!.activeRole === 'teacher' ? p.sectionLabel : p.teacherName}{p.room ? ` · ${p.room}` : ''}</T></Card>)}
+        {!cur ? <Empty text="No timetable" /> : cur.holiday ? <Card><T>Holiday: {cur.holiday}</T></Card> : !hasDay(cur) ? <Empty text="No periods" /> :
+          withBreaks(cur).map((x, i) => x.kind === 'break' ? <BreakCard key={`b${i}`} b={x.b} /> : <Card key={i}><Row><Chip label={`P${x.p.periodNo}`} tone="accent" /><T bold>{x.p.subjectName}</T>{x.p.substitute && <Chip label="substitution" tone="warn" />}</Row>
+            <T small muted>{x.p.startsAt}–{x.p.endsAt} · {app.me!.activeRole === 'teacher' ? x.p.sectionLabel : x.p.teacherName}{x.p.room ? ` · ${x.p.room}` : ''}</T></Card>)}
       </>}
     </Screen>
   );

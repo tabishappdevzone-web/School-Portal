@@ -18,6 +18,7 @@ const UR: Record<string, string> = {
   'Use the login your school gave you.': 'وہ لاگ اِن استعمال کریں جو اسکول نے آپ کو دیا ہے۔',
   'Mark attendance, post diary and run lectures from your phone.': 'اپنے فون سے حاضری لگائیں، ڈائری لکھیں اور لیکچر لیں۔',
   'School Admin, Principal and Accountant work in the web portal.': 'اسکول ایڈمن، پرنسپل اور اکاؤنٹنٹ ویب پورٹل پر کام کرتے ہیں۔',
+  Break: 'وقفہ', 'Break duty': 'وقفے کی ڈیوٹی',
   'Your sign-in is protected. Never share your password or codes.': 'آپ کا سائن اِن محفوظ ہے۔ اپنا پاس ورڈ یا کوڈ کسی کو نہ بتائیں۔',
 };
 export type Lang = 'en' | 'ur';
