@@ -13,6 +13,9 @@ import { signPurpose, verifyPurpose } from '../auth/tokens';
 
 export const ALLOWED_MIME = ['application/pdf', 'image/jpeg', 'image/png',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document'] as const;
+export const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+/** Books & notes also take PowerPoint slides, and larger files (a scanned book is often over 10 MB). */
+export const RESOURCE_MIME = [...ALLOWED_MIME, PPTX] as const;
 
 // Magic-byte check so a renamed executable is not accepted as a PDF/JPG/PNG/DOCX.
 function sniff(buf: Buffer, mime: string): boolean {
@@ -21,12 +24,13 @@ function sniff(buf: Buffer, mime: string): boolean {
     case 'application/pdf': return starts([0x25, 0x50, 0x44, 0x46]);
     case 'image/jpeg': return starts([0xff, 0xd8, 0xff]);
     case 'image/png': return starts([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-    case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': return starts([0x50, 0x4b, 0x03, 0x04]);
+    case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+    case PPTX: return starts([0x50, 0x4b, 0x03, 0x04]);
     default: return false;
   }
 }
 
-type Ticket = { fid: string; tid: string; uid: string | null; name: string; mime: string; size: number };
+type Ticket = { fid: string; tid: string; uid: string | null; name: string; mime: string; size: number; max?: number };
 
 /**
  * Private object storage (SRS 7.2, NFR-SEC-06). Phase 1 stores files on the
@@ -39,9 +43,9 @@ type Ticket = { fid: string; tid: string; uid: string | null; name: string; mime
 export class FilesService {
   constructor(private readonly db: Db) {}
 
-  startUpload(tenantId: string, userId: string | null, b: { fileName: string; mimeType: string; sizeBytes: number }) {
+  startUpload(tenantId: string, userId: string | null, b: { fileName: string; mimeType: string; sizeBytes: number; maxBytes?: number }) {
     const fid = crypto.randomUUID();
-    const ticket = signPurpose({ fid, tid: tenantId, uid: userId, name: b.fileName, mime: b.mimeType, size: b.sizeBytes }, 'upload', 15 * 60);
+    const ticket = signPurpose({ fid, tid: tenantId, uid: userId, name: b.fileName, mime: b.mimeType, size: b.sizeBytes, max: b.maxBytes ?? config.uploadMaxBytes }, 'upload', 15 * 60);
     return { fileId: fid, uploadUrl: `/api/v1/files/${fid}/content?ticket=${encodeURIComponent(ticket)}`, expiresAt: new Date(Date.now() + 15 * 60_000) };
   }
 
@@ -49,8 +53,9 @@ export class FilesService {
     const t = verifyPurpose<Ticket>(ticketRaw, 'upload');
     if (t.fid !== fileId) throw Errors.forbidden('This upload link is for a different file.');
     if (!Buffer.isBuffer(body) || body.length === 0) throw Errors.badRequest('Send the file bytes as the request body.');
-    if (body.length > config.uploadMaxBytes) throw Errors.field('file', 'Files must be 10 MB or smaller', 'TOO_LARGE');
-    if (!sniff(body, t.mime)) throw Errors.field('file', 'The file content does not match its type (PDF, JPG, PNG or DOCX only)', 'INVALID_TYPE');
+    const max = t.max ?? config.uploadMaxBytes;
+    if (body.length > max) throw Errors.field('file', `Files must be ${Math.round(max / 1048576)} MB or smaller`, 'TOO_LARGE');
+    if (!sniff(body, t.mime)) throw Errors.field('file', 'The file content does not match its type', 'INVALID_TYPE');
     const scan = await scanBuffer(body);
     if (scan.status === 'infected') {
       securityEvent({ kind: 'malware', severity: 'critical', tenantId: t.tid, userId: t.uid, detail: { fileName: t.name, signature: scan.signature, engine: scan.engine } });

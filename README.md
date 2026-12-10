@@ -136,7 +136,7 @@ shared notes and ratings, office planning and reports, booking window and remind
 (salary history, encrypted bank details, advances, absence deductions, adjustments kept on recalculation,
 maker-checker approval, payslips only to their owner once paid) and inventory (weighted average cost,
 stock never below zero, append-only ledger, transfers, requests with approval above the limit and partial issue,
-reports and low-stock alerts), numbered paging of the list screens, and timetable breaks with the break-duty roster — **109 tests in total**.
+reports and low-stock alerts), numbered paging of the list screens, timetable breaks with the break-duty roster, and **Books & notes** (teachers' digital library) — **112 tests in total**.
 
 The demo data is generated relative to today's date: one teacher (Kamran Akhtar)
 is absent today so substitutions can be shown, and today's attendance is left
@@ -392,6 +392,19 @@ A fixed-asset register (furniture, computers, depreciation) and purchase orders 
 | Reports | Stock on hand per store with value (CSV); consumption in a period by department, staff member or item (issues less returns, CSV); goods received by supplier; stock ledger per item (CSV); supplier list with spend in the last 12 months |
 | Access | New role **Store Keeper**: `inventory.manage` and `inventory.view`. School Admin: manage, view and `inventory.approve`. Principal: view and approve. Accountant: view and request. Teacher, Receptionist, Librarian, Transport Manager: `inventory.request` (own). Migration `016_inventory.sql` |
 
+### Books & notes (teachers' digital library)
+
+Teachers share books, notes, worksheets and past papers with each other; the physical **Library** (issue desk,
+catalogue, fines) is separate.
+
+| Area | What it does |
+|---|---|
+| Sharing | A teacher uploads a file (PDF, Word, PowerPoint, JPG or PNG, up to **25 MB** — other uploads stay at 10 MB) and says what it is (e-book, notes, worksheet, past paper, other), the title, author, subject and class (a class name such as "Class 3", the same on every campus) and a description. Files are type-checked and malware-scanned like every upload |
+| Browsing | **Books & notes** in the menu (web and the teacher's app under More): newest first, search by title, author, description or file name, filter by type, subject, class or "Added by me", numbered pages |
+| Open and download | **Open** shows the file in the browser; **Download** saves it and is counted (downloads column). Links are signed and expire after 5 minutes |
+| Changes | The teacher who added an item edits or removes it; the Principal and School Admin can remove anyone's. Removal hides it (kept for the audit trail); adding, editing and removing are audited |
+| Access | `resources.view` (browse, open, download) and `resources.share` (upload, own items): teachers, Librarian, Principal, School Admin. `resources.manage` (remove anyone's): Principal, School Admin. Families and students have no access. Migration `018_teaching_resources.sql` |
+
 ### Release 2 in the mobile app
 
 The Expo app (`mobile/src/release2.tsx`) has the Release 2 features that parents, students and teachers use day to
@@ -403,7 +416,7 @@ and payroll) stays in the web portal.
 |---|---|
 | Parent | **PTM days**: book, change or cancel a time with each of the child's teachers (clashes marked), see a teacher running late, read the teacher's summary and next steps, rate the meeting. **Quizzes**: each child's quizzes and released results with answers. **Photo gallery**: albums, full-screen photos, report a photo, give or withdraw photo permission per child. **Library**: books out, due dates, late days and fines, history. **Transport**: route, stop, pickup and drop times, vehicle, driver and attendant (tap to call), monthly fare, bus location during runs when the school uses GPS |
 | Student | **Quizzes**: start, answer (saved every few seconds and when leaving the screen), timer from the server clock, automatic submit when time runs out, results and correct answers when released. Gallery, library and transport as above |
-| Teacher | **PTM day**: own schedule with student, guardian (tap to call) and status, running late (families waiting are told), block free times, mark attended / no-show, write notes for the family and staff-only notes. **My payslips**: each paid month with earnings, deductions and net pay. **Store requests**: new request (search items, see stock in the chosen store), follow status, cancel before issue. Gallery (own sections) and library |
+| Teacher | **PTM day**: own schedule with student, guardian (tap to call) and status, running late (families waiting are told), block free times, mark attended / no-show, write notes for the family and staff-only notes. **My payslips**: each paid month with earnings, deductions and net pay. **Store requests**: new request (search items, see stock in the chosen store), follow status, cancel before issue. **Books & notes**: search and filter, open or download (adding is done in the web portal). Gallery (own sections) and library |
 
 All Release 2 screens are in English and Urdu (RTL); most Urdu wording matches the web portal (`mobile/src/i18n-r2.ts`).
 PDFs (payslip, PTM schedule) and calendar files are downloaded from the web portal.

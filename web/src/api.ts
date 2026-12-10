@@ -91,9 +91,9 @@ export const api = {
 };
 
 /** Upload a file through a signed ticket; returns the stored file id. */
-export async function uploadFile(file: File, headers: Record<string, string> = {}): Promise<string> {
+export async function uploadFile(file: File, headers: Record<string, string> = {}, extra: Record<string, unknown> = {}): Promise<string> {
   const ticket = await api.post<{ fileId: string; uploadUrl: string }>('/files',
-    { fileName: file.name, mimeType: file.type, sizeBytes: file.size }, { headers, auth: !headers['X-Otp-Token'] });
+    { fileName: file.name, mimeType: file.type, sizeBytes: file.size, ...extra }, { headers, auth: !headers['X-Otp-Token'] });
   const r = await fetch(ticket.uploadUrl, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } });
   if (!r.ok) throw new ApiError(await r.json());
   return ticket.fileId;

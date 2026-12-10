@@ -7,7 +7,7 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Alert, Image, Linking, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
-import { api, API_URL, ApiError, errorText, fmtDate, localToday, rs } from './core';
+import { api, API_URL, ApiError, errorText, fmtDate, localToday, qs, rs } from './core';
 import { Button, C, Card, Chip, Empty, ErrorBox, H, Input, Loading, Me, Route, Row, s, Screen, T, useApp, useLoad } from './ui';
 
 // ------------------------------------------------------------------ helpers
@@ -103,6 +103,7 @@ export function release2Links(app: ReturnType<typeof useApp>): [string, () => vo
     [t('Transport'), () => push({ name: 'transport' }), ['parent', 'student'].includes(role)],
     [t('My payslips'), () => push({ name: 'payslips' }), can(me, 'payroll.payslips')],
     [t('Store requests'), () => push({ name: 'store' }), can(me, 'inventory.request')],
+    [t('Books & notes'), () => push({ name: 'resources' }), can(me, 'resources.view')],
   ];
 }
 
@@ -116,6 +117,7 @@ export function release2Route(link: string): Route | null {
   if (/^\/library/.test(link)) return { name: 'library' };
   if (/^\/transport/.test(link)) return { name: 'transport' };
   if (/^\/(payslips|payroll)/.test(link)) return { name: 'payslips' };
+  if (/^\/books-notes/.test(link)) return { name: 'resources' };
   if (/^\/inventory/.test(link)) { const x = id(new RegExp(`[?&]id=${uuid}`)); return x ? { name: 'storeReq', params: { id: x } } : { name: 'store' }; }
   return null;
 }
@@ -128,6 +130,7 @@ export const RELEASE2_SCREENS: Record<string, (p: any) => ReactNode> = {
   library: () => <LibraryScreen />, transport: () => <TransportScreen />,
   payslips: () => <PayslipsScreen />, payslip: p => <PayslipScreen {...p} />,
   store: () => <StoreRequestsScreen />, storeReq: p => <StoreRequestScreen {...p} />, storeNew: () => <NewStoreRequestScreen />,
+  resources: () => <ResourcesScreen />,
 };
 
 // =============================================================== PTM days
@@ -936,3 +939,65 @@ export function NewStoreRequestScreen() {
   );
 }
 
+// =============================================================== Books & notes (teachers' digital library)
+const KIND: Record<string, string> = { book: 'E-book', notes: 'Notes', worksheet: 'Worksheet', past_paper: 'Past paper', other: 'Other' };
+const KIND_TONE: Record<string, Tone> = { book: 'accent', notes: 'ok', worksheet: 'warn', past_paper: 'warn', other: 'neutral' };
+const fileKind = (m: string) => m === 'application/pdf' ? 'PDF' : m?.includes('wordprocessing') ? 'Word' : m?.includes('presentation') ? 'PowerPoint' : m?.startsWith('image/') ? 'Picture' : 'File';
+const fileSize = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+
+/** Books, notes, worksheets and past papers shared by teachers: search, open and download. Adding them is done in the web portal. */
+export function ResourcesScreen() {
+  const app = useApp();
+  const { t } = app;
+  const [q, setQ] = useState('');
+  const [kind, setKind] = useState('');
+  const [items, setItems] = useState<any[]>([]);
+  const [next, setNext] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<unknown>(null);
+  const seq = useRef(0);
+  const load = async (more = false) => {
+    const n = ++seq.current;
+    setLoading(true); setError(null);
+    try {
+      const r = await api.get<any>(`/resources${qs({ q: q.trim(), kind, limit: 20, cursor: more ? next : undefined })}`);
+      if (n !== seq.current) return;
+      setItems(xs => (more ? [...xs, ...r.data] : r.data)); setNext(r.page?.nextCursor ?? null);
+    } catch (e) { if (n === seq.current) setError(e); } finally { if (n === seq.current) setLoading(false); }
+  };
+  useEffect(() => { const h = setTimeout(() => load(false), 300); return () => clearTimeout(h); }, [q, kind]);
+  const open = async (r: any, download: boolean) => {
+    try {
+      const l = await api.get<{ url: string }>(`/resources/${r.id}/link${download ? '?download=1' : ''}`);
+      const u = fileUrl(l.url)!;
+      if (download) { await Linking.openURL(u); setItems(xs => xs.map(x => (x.id === r.id ? { ...x, downloadCount: x.downloadCount + 1 } : x))); }
+      else await WebBrowser.openBrowserAsync(u);
+    } catch (e) { app.toast(errorText(e), true); }
+  };
+  return (
+    <Screen title={t('Books & notes')} back onRefresh={() => load(false)} refreshing={loading && items.length > 0}>
+      <T small muted>{t('Books, notes, worksheets and past papers shared by teachers. Add new ones in the web portal.')}</T>
+      <TextInput value={q} onChangeText={setQ} placeholder={t('Search title, author or file name…')} accessibilityLabel={t('Search books and notes')}
+        style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, fontSize: 15, color: C.text }} />
+      <Row>{[['', t('All types')], ...Object.entries(KIND).map(([k, v]) => [k, t(v)])].map(([k, label]) => (
+        <Pressable key={k} onPress={() => setKind(k)} accessibilityRole="button" accessibilityState={{ selected: kind === k }}
+          style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: kind === k ? C.accent : C.card, borderWidth: 1, borderColor: kind === k ? C.accent : C.border }}>
+          <Text style={{ color: kind === k ? '#fff' : C.text, fontSize: 13 }}>{label}</Text></Pressable>))}</Row>
+      {error ? <ErrorBox error={error} onRetry={() => load(false)} /> : null}
+      {loading && !items.length ? <Loading /> : !items.length && !error ? <Empty text={q || kind ? t('Nothing matches these filters.') : t('No books or notes yet.')} /> : null}
+      {items.map(r => (
+        <Card key={r.id}>
+          <Row><Chip label={t(KIND[r.kind] ?? r.kind)} tone={KIND_TONE[r.kind] ?? 'neutral'} /><T bold style={{ flexShrink: 1 }}>{r.title}</T></Row>
+          {r.author ? <T small muted>{r.author}</T> : null}
+          {r.description ? <T small>{r.description}</T> : null}
+          <T small muted>{[r.subjectName, r.className, `${fileKind(r.mimeType)} · ${fileSize(r.sizeBytes)}`].filter(Boolean).join(' · ')}</T>
+          <T small muted>{r.mine ? t('You') : r.uploaderName} · {fmtDate(r.createdAt)} · {r.downloadCount} {t('downloads')}</T>
+          <Row style={{ marginTop: 4 }}>
+            <Button small kind="plain" title={t('Open')} onPress={() => open(r, false)} />
+            <Button small title={t('Download')} onPress={() => open(r, true)} />
+          </Row>
+        </Card>))}
+      {next ? <Button kind="plain" title={loading ? t('Loading…') : t('Load more')} disabled={loading} onPress={() => load(true)} /> : null}
+    </Screen>
+  );
+}

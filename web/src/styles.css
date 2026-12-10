@@ -97,3 +97,11 @@ pre.json { background: var(--muted); padding: 8px; border-radius: var(--radius-s
 .tt tr.today td.tm{color:var(--accent)}
 .tt-day{min-width:0}
 .tt-day td.tm{width:110px}
+
+/* Books & notes */
+.res-title{display:flex;gap:10px;align-items:flex-start}
+.res-kind{flex:none;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--muted);color:var(--text-2);white-space:nowrap;margin-top:2px}
+.res-kind.k-book{background:var(--accent-50,var(--muted));color:var(--accent)}
+.res-kind.k-notes{background:var(--success-50,var(--muted));color:var(--success,var(--text-2))}
+.res-kind.k-worksheet,.res-kind.k-past_paper{background:var(--warning-50);color:var(--warning)}
+.res-desc{color:var(--text-2);margin-top:4px;max-width:520px;white-space:pre-line}

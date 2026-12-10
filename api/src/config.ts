@@ -49,6 +49,7 @@ export const config = {
   lockoutFailures: 5,
   lockoutMinutes: 15,
   uploadMaxBytes: 10 * 1024 * 1024,
+  resourceMaxBytes: 25 * 1024 * 1024,   // Books & notes (scanned books are often over 10 MB)
   consentTextVersion: 'consent-v1-2026-12',
 };
 

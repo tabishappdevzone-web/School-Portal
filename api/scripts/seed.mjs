@@ -11,6 +11,7 @@ import zlib from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import PDFDocument from 'pdfkit';
 
 // Placeholder event photos for the gallery demo: simple drawn scenes (sky, ground, bunting, figures) as PNG.
 const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -1252,6 +1253,62 @@ try {
       }
     }
     for (const ad of advances) await q(`UPDATE salary_advance SET recovered = $2::numeric, status = CASE WHEN $2::numeric >= amount THEN 'recovered' ELSE 'active' END WHERE id = $1`, [ad.id, ad.recovered]);
+  }
+
+  // ------------------------------------------------------- Books & notes (digital library teachers share)
+  {
+    const makePdf = (title, by, kind, lines) => new Promise((res, rej) => {
+      const d = new PDFDocument({ size: 'A4', margin: 56, info: { Title: title, Author: by } });
+      const chunks = [];
+      d.on('data', c => chunks.push(c)); d.on('end', () => res(Buffer.concat(chunks))); d.on('error', rej);
+      d.fontSize(9).fillColor('#146F6F').text(`BRIGHT FUTURE SCHOOL  ·  ${kind.toUpperCase()}`);
+      d.moveDown(0.6).fontSize(20).fillColor('#14202E').text(title);
+      d.moveDown(0.3).fontSize(10).fillColor('#5B6B7D').text(`Shared by ${by}`);
+      d.moveDown(1.2).fontSize(12).fillColor('#14202E');
+      for (const l of lines) l.startsWith('# ') ? d.moveDown(0.4).fontSize(14).text(l.slice(2)).fontSize(12).moveDown(0.2) : d.text(l, { paragraphGap: 6 });
+      d.end();
+    });
+    const uid = async name => (await one(`SELECT user_id FROM staff WHERE tenant_id = $1 AND full_name = $2`, [t, name])).user_id;
+    const RES = [
+      { by: 'Usman Tariq', kind: 'notes', title: 'Fractions — Chapter 3 notes', subject: 'MATH', cls: 'Class 3', days: 2, dl: 14,
+        description: 'Short notes with solved examples: proper and improper fractions, equivalent fractions and adding like fractions.',
+        lines: ['# What is a fraction?', 'A fraction shows a part of a whole. In 3/4 the top number (numerator) tells how many parts we take; the bottom number (denominator) tells how many equal parts the whole has.',
+          '# Equivalent fractions', 'Multiply or divide the top and bottom by the same number: 1/2 = 2/4 = 3/6.',
+          '# Adding like fractions', 'Add the numerators and keep the denominator: 2/7 + 3/7 = 5/7.', '# Practice', '1) 1/5 + 2/5   2) 3/8 + 4/8   3) Write two fractions equal to 2/3.'] },
+      { by: 'Amna Javed', kind: 'worksheet', title: 'Plants and their parts — worksheet', subject: 'SCI', cls: 'Class 1', days: 4, dl: 9,
+        description: 'Label the parts of a plant and match each part with its job. One page, can be printed.',
+        lines: ['# Label the plant', 'Roots · Stem · Leaves · Flower · Fruit', '# Match the part with its job', 'Roots — take in water from the soil', 'Leaves — make food for the plant', 'Stem — holds the plant up',
+          '# Draw', 'Draw your favourite flower and colour it.'] },
+      { by: 'Rabia Iqbal', kind: 'book', title: 'Easy English Grammar — Tenses', author: 'English Department, Bright Future School', subject: 'ENG', cls: null, days: 9, dl: 31,
+        description: 'A small handbook on the present, past and future tenses with simple examples for every class.',
+        lines: ['# Present simple', 'I play. She plays. We use it for habits and facts.', '# Past simple', 'I played. They went. We use it for finished actions.',
+          '# Future simple', 'I will play. It will rain. We use it for plans and predictions.', '# Exercise', 'Put the verb in the right tense: Yesterday we (go) to the park.'] },
+      { by: 'Nadia Siddiqui', kind: 'past_paper', title: 'Urdu — first term paper 2025', subject: 'URD', cls: 'Class 5', days: 12, dl: 22,
+        description: 'Last year\'s first term Urdu paper with the marking scheme on the last page.',
+        lines: ['# Section A — Reading (20 marks)', 'Read the passage and answer the questions.', '# Section B — Grammar (15 marks)', 'Nouns, pronouns and the use of tenses.',
+          '# Section C — Writing (15 marks)', 'Write a letter or an essay (about 120 words).', '# Marking scheme', 'Reading 20 · Grammar 15 · Writing 15 · Total 50'] },
+      { by: 'Sana Malik', kind: 'notes', title: 'Kalimas and short duas', subject: 'ISL', cls: 'Class 2', days: 15, dl: 18,
+        description: 'Notes for learning the first four Kalimas and daily duas, with meanings in simple English.',
+        lines: ['# The first Kalima', 'Meaning: There is no god but Allah, Muhammad is the Messenger of Allah.', '# Daily duas', 'Before eating · After eating · Before sleeping · When leaving home',
+          '# Tip for parents', 'Practise one dua a day at home and ask your child its meaning.'] },
+      { by: 'Kamran Akhtar', kind: 'worksheet', title: 'Map work — provinces of Pakistan', subject: 'SST', cls: 'Class 4', days: 20, dl: 7,
+        description: 'Blank map practice: mark the provinces, their capitals and two major rivers.',
+        lines: ['# Mark on the map', 'Punjab — Lahore · Sindh — Karachi · Khyber Pakhtunkhwa — Peshawar · Balochistan — Quetta', '# Rivers', 'Show the Indus and the Jhelum.',
+          '# Questions', 'Which province is the largest by area? Which city is the federal capital?'] },
+    ];
+    for (const [i, r] of RES.entries()) {
+      const by = await uid(r.by);
+      const buf = await makePdf(r.title, r.by, r.kind.replace('_', ' '), r.lines);
+      const fid = crypto.randomUUID();
+      writeFileSync(join(STORAGE, t, fid), buf);
+      const fileName = `${r.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.pdf`;
+      await q(`INSERT INTO stored_file (id, tenant_id, storage_key, file_name, mime_type, size_bytes, sha256, uploaded_by, classification, scan_status)
+               VALUES ($1,$2,$3,$4,'application/pdf',$5,$6,$7,'confidential','clean')`,
+        [fid, t, `${t}/${fid}`, fileName, buf.length, crypto.createHash('sha256').update(buf).digest('hex'), by]);
+      await q(`INSERT INTO teaching_resource (tenant_id, kind, title, author, description, subject_id, class_name, file_id, uploaded_by, download_count, created_at, updated_at)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, now() - make_interval(days => $11::int, hours => $12::int), now() - make_interval(days => $11::int, hours => $12::int))`,
+        [t, r.kind, r.title, r.author ?? null, r.description, subj[r.subject], r.cls, fid, by, r.dl, r.days, i]);
+    }
   }
 
   // ------------------------------------------------------- Green Valley School

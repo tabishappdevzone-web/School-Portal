@@ -51,7 +51,7 @@ const ur: Record<string, string> = {
   // Phase 2
   'Online lectures': 'آن لائن لیکچرز', 'Progress reports': 'پیش رفت رپورٹس', 'Messaging & integrations': 'پیغامات اور انٹیگریشنز',
   'Finance & results': 'فیس اور نتائج', 'Marks entry': 'نمبروں کا اندراج', 'Exams & results': 'امتحانات اور نتائج', 'Held results': 'روکے گئے نتائج',
-  'Daily work': 'روزمرہ کام', Timetable: 'ٹائم ٹیبل', 'Daily diary': 'روزانہ ڈائری', Homework: 'ہوم ورک', Planners: 'منصوبہ بندی',
+  'Daily work': 'روزمرہ کام', Timetable: 'ٹائم ٹیبل', 'Daily diary': 'روزانہ ڈائری', Homework: 'ہوم ورک', Planners: 'منصوبہ بندی', 'Books & notes': 'کتابیں اور نوٹس',
   Leave: 'چھٹی', Substitutions: 'متبادل استاد', Notices: 'نوٹس', 'Popup alerts': 'فوری اعلانات', Calendar: 'کیلنڈر',
   Meetings: 'ملاقاتیں', Appointments: 'وقت کی بکنگ', Messages: 'پیغامات', Complaints: 'شکایات', 'Timetable editor': 'ٹائم ٹیبل ترتیب',
 };

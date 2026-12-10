@@ -86,6 +86,7 @@ const MyPayslipsPage = page(() => import('./pages/Payroll'), 'MyPayslipsPage');
 const PayrollPage = page(() => import('./pages/Payroll'), 'PayrollPage');
 const PayrollRunPage = page(() => import('./pages/Payroll'), 'PayrollRunPage');
 const InventoryPage = page(() => import('./pages/Inventory'), 'InventoryPage');
+const ResourcesPage = page(() => import('./pages/Resources'), 'ResourcesPage');
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { me, ready } = useAuth();
@@ -155,6 +156,7 @@ function App() {
         <Route path="payroll/:id" element={<PayrollRunPage />} />
         <Route path="payslips" element={<MyPayslipsPage />} />
         <Route path="inventory" element={<InventoryPage />} />
+        <Route path="books-notes" element={<ResourcesPage />} />
         <Route path="appointments" element={<AppointmentsPage />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="messages/:id" element={<MessagesPage />} />

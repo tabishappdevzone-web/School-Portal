@@ -82,7 +82,7 @@ async function bootstrap() {
   });
 
   // File content uploads arrive as raw bytes; everything else is JSON.
-  http.use('/api/v1/files/:id/content', express.raw({ type: () => true, limit: config.uploadMaxBytes + 1024 }));
+  http.use('/api/v1/files/:id/content', express.raw({ type: () => true, limit: Math.max(config.uploadMaxBytes, config.resourceMaxBytes) + 1024 }));
   // Payment and messaging webhooks are verified against the exact raw bytes the provider signed.
   http.use('/api/v1/webhooks', express.raw({ type: () => true, limit: '1mb' }));
   http.use(express.json({ limit: '2mb' }));
