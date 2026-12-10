@@ -8,3 +8,6 @@ mobile
 .git
 .claude
 *.log
+# server secrets never go into a build context
+deploy/.env*
+docs

@@ -1,0 +1,31 @@
+# Staging on one server: the production stack plus Caddy for HTTPS and a demo-data seed.
+# Used together with the production file (see docs/operations/staging.md):
+#   docker compose -f docker-compose.prod.yml -f docker-compose.staging.yml --env-file .env.production up -d --build
+#   docker compose -f docker-compose.prod.yml -f docker-compose.staging.yml --env-file .env.production run --rm migrate
+#   docker compose -f docker-compose.prod.yml -f docker-compose.staging.yml --env-file .env.production run --rm seed
+services:
+  web:
+    ports: !reset []             # only Caddy is reachable from the internet (Docker would bypass ufw)
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env.production}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data         # certificates: keep this volume, or Let's Encrypt limits may bite
+      - caddy_config:/config
+    depends_on: [web]
+
+  seed:                          # one-shot demo data (4 demo schools); skipped if already present
+    build: { context: .., dockerfile: deploy/api.Dockerfile }
+    command: ["node", "scripts/seed.mjs"]
+    env_file: .env.production
+    environment: { ALLOW_DEMO_SEED: staging }
+    volumes: [storage:/app/api/storage]
+    depends_on: { db: { condition: service_healthy } }
+    profiles: ["tools"]
+
+volumes: { caddy_data: {}, caddy_config: {} }

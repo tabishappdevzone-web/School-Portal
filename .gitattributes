@@ -1,0 +1,8 @@
+# Files that run or are read on Linux servers and in containers keep LF line endings,
+# also when checked out or archived on Windows (core.autocrlf=true).
+*.sh            text eol=lf
+*.mjs           text eol=lf
+Caddyfile       text eol=lf
+*.Dockerfile    text eol=lf
+deploy/*.conf   text eol=lf
+deploy/*.yml    text eol=lf

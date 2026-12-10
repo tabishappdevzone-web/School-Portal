@@ -63,7 +63,9 @@ function scenePng(seedNo, theme) {
 }
 const STORAGE = join(dirname(fileURLToPath(import.meta.url)), '..', env.STORAGE_DIR || './storage');
 
-if (env.NODE_ENV === 'production') { console.error('Refusing to seed demo data in production.'); process.exit(1); }
+// Staging runs with NODE_ENV=production; demo data is allowed there only when ALLOW_DEMO_SEED=staging
+// is set for this one command (deploy/docker-compose.staging.yml → `seed`). Never set it for a school.
+if (env.NODE_ENV === 'production' && env.ALLOW_DEMO_SEED !== 'staging') { console.error('Refusing to seed demo data in production.'); process.exit(1); }
 
 export const DEMO_PASSWORD = 'Portal@2026';
 const client = new pg.Client({ connectionString: env.DATABASE_ADMIN_URL });

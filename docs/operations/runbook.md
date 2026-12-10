@@ -17,6 +17,8 @@ The API refuses to start in production with sample secrets, `DEV_EXPOSE_CODES=tr
 scale other than 1, a memory rate-limit store, a non-https portal address, a disabled malware scanner
 or a superuser database role (`productionProblems` in `api/src/config.ts`).
 
+Staging on a single server (Docker + Caddy HTTPS + demo schools): see `staging.md`.
+
 ## 2. Components
 
 | Component | Image / command | Scale |
