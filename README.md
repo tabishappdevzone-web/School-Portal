@@ -75,6 +75,7 @@ npm run dev:web         # 3. web portal on http://localhost:5173
 | Parent (2 children; Hamza's result is on hold for an unpaid voucher) | `bfschool` | parent@example.pk |
 | Student (Class 3-A; joins online lectures) | `bfschool` | hamza@students.brightfuture.edu.pk |
 | Admin of a second school | `gvschool` | admin@greenvalley.edu.pk |
+| Admins of two more small schools (City Model is suspended) | `sunrise` / `citymodel` | admin@sunrise.example.pk / admin@citymodel.example.pk |
 | Super Admin | `platform` | superadmin@schoolportal.pk |
 
 Admins, principals, accountants and the Super Admin must pass a second factor
@@ -136,7 +137,7 @@ shared notes and ratings, office planning and reports, booking window and remind
 (salary history, encrypted bank details, advances, absence deductions, adjustments kept on recalculation,
 maker-checker approval, payslips only to their owner once paid) and inventory (weighted average cost,
 stock never below zero, append-only ledger, transfers, requests with approval above the limit and partial issue,
-reports and low-stock alerts), numbered paging of the list screens, timetable breaks with the break-duty roster, and **Books & notes** (teachers' digital library) — **112 tests in total**.
+reports and low-stock alerts), numbered paging of the list screens, timetable breaks with the break-duty roster, **Books & notes** (teachers' digital library) and the **Super Admin panel** — **118 tests in total**.
 
 The demo data is generated relative to today's date: one teacher (Kamran Akhtar)
 is absent today so substitutions can be shown, and today's attendance is left
@@ -404,6 +405,17 @@ catalogue, fines) is separate.
 | Open and download | **Open** shows the file in the browser; **Download** saves it and is counted (downloads column). Links are signed and expire after 5 minutes |
 | Changes | The teacher who added an item edits or removes it; the Principal and School Admin can remove anyone's. Removal hides it (kept for the audit trail); adding, editing and removing are audited |
 | Access | `resources.view` (browse, open, download) and `resources.share` (upload, own items): teachers, Librarian, Principal, School Admin. `resources.manage` (remove anyone's): Principal, School Admin. Families and students have no access. Migration `018_teaching_resources.sql` |
+
+### Super Admin panel (all schools)
+
+Signed in as the Super Admin (school code `platform`), **Schools** lists every school on the platform.
+
+| Area | What it does |
+|---|---|
+| All schools | Totals (schools active / suspended / closed, students, teachers, staff, parents, campuses, active logins) and one row per school: city, current students, teachers, staff, parents, campuses, School Admin, last sign-in and status with its reason. Search, status filter and **Download list (CSV)** for the full record |
+| One school | **Overview**: numbers, students / staff / classes per campus, accounts by role. **Profile**: name, address, city, phone, email, website, time zone, currency and numbering prefixes (the school code is fixed). **Campuses**: add or rename. **School admins**: add another (an existing account of the school can be promoted), resend the invitation or send a password reset, unlock, suspend or reactivate — the only School Admin cannot be suspended. **History**: every platform change with who made it and the old → new value |
+| Status | **Suspend** (reason required; everyone is signed out and nobody can sign in, data kept), **Reactivate**, or **Close** (reason plus typing the school code; reopening needs support) |
+| Privacy and audit | Only totals leave a school — no pupil or staff records are shown. Every change is written to that school's audit log, marked with the platform user. `platform.tenants.manage` (Super Admin only) |
 
 ### Release 2 in the mobile app
 

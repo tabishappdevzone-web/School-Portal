@@ -19,6 +19,7 @@ import { AdmissionsController } from './admissions/admissions.controller';
 import { AdmissionsService } from './admissions/admissions.service';
 import { DashboardController } from './dashboard/dashboard.controller';
 import { PlatformController } from './platform/platform.controller';
+import { PlatformService } from './platform/platform.service';
 import { ImportsController } from './imports/imports.controller';
 import { AuditController } from './audit/audit.controller';
 import { HealthController } from './health.controller';
@@ -81,7 +82,7 @@ import { InventoryController } from './inventory/inventory.controller';
   providers: [
     Db, MessagingService, AuthService, SetupService, UsersService, FilesService, StaffService, StudentsService, AdmissionsService,
     NotificationsService, TimetableService, SubstitutionsService, AttendanceService, LeaveService, DiaryService, PlannerService,
-    NoticesService, MeetingsService, MessagesService, SchedulerService, FeesService, ResultsService, IntegrationsService, LecturesService, ProgressService, OpsService, RetentionService, RecordsService, LibraryService, TransportService, QuizzesService, GalleryService, PtmService, PayrollService, InventoryService, ResourcesService,
+    NoticesService, MeetingsService, MessagesService, SchedulerService, FeesService, ResultsService, IntegrationsService, LecturesService, ProgressService, OpsService, RetentionService, RecordsService, LibraryService, TransportService, QuizzesService, GalleryService, PtmService, PayrollService, InventoryService, ResourcesService, PlatformService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
 })

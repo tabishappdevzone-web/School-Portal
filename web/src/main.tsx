@@ -69,6 +69,7 @@ const LiveRoomPage = page(() => import('./pages/Lectures'), 'LiveRoomPage');
 const RecordingPage = page(() => import('./pages/Lectures'), 'RecordingPage');
 const ProgressPage = page(() => import('./pages/Progress'), 'ProgressPage');
 const PlatformOpsPage = page(() => import('./pages/Operations'), 'PlatformOpsPage');
+const SchoolDetailPage = page(() => import('./pages/Platform'), 'SchoolDetailPage');
 const RetentionPage = page(() => import('./pages/Operations'), 'RetentionPage');
 const SecurityPage = page(() => import('./pages/Operations'), 'SecurityPage');
 const BookDetailPage = page(() => import('./pages/Library'), 'BookDetailPage');
@@ -135,6 +136,7 @@ function App() {
         <Route path="certificates/settings" element={<CertificateSettingsPage />} />
         <Route path="id/:token" element={<IdScanPage />} />
         <Route path="platform/schools" element={<Platform />} />
+        <Route path="platform/schools/:id" element={<SchoolDetailPage />} />
         <Route path="timetable" element={<TimetablePage />} />
         <Route path="timetable/edit" element={<TimetableEditor />} />
         <Route path="attendance" element={<AttendancePage />} />

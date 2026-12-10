@@ -1,6 +1,7 @@
 // Loads demonstration data (development only).
 //   Bright Future School (code: bfschool) — full sample school
 //   Green Valley School  (code: gvschool) — small second school, used to prove tenant isolation
+//   Sunrise Grammar School (code: sunrise) and City Model School (code: citymodel, suspended) — Super Admin panel demo
 //   Platform             (code: platform) — Super Admin
 // All demo accounts use the password in DEMO_PASSWORD below.
 import pg from 'pg';
@@ -1323,6 +1324,59 @@ try {
       [g, `GV-${i + 1}`, name, i === 1 ? 'female' : 'male'])).id;
     await q(`INSERT INTO enrolment (tenant_id, student_id, session_id, section_id, roll_no, valid_from) VALUES ($1,$2,$3,$4,$5,'2026-04-01')`, [g, st, gs, gsec, String(i + 1)]);
   }
+
+  // Green Valley's teachers and city (for the Super Admin panel's numbers)
+  await q(`UPDATE tenant SET settings = jsonb_set(settings, '{profile}', $2::jsonb) WHERE id = $1`,
+    [g, JSON.stringify({ address: 'Street 7, F-10/2', city: 'Islamabad', phone: '+92 51 2290 0000', email: 'office@greenvalley.edu.pk', website: '' })]);
+  for (const [i, [name, gender]] of [['Mariam Aslam', 'female'], ['Hassan Raza', 'male']].entries()) {
+    const uid = await user(g, name, { email: `${name.split(' ')[0].toLowerCase()}@greenvalley.edu.pk`, mobile: `+92300999${String(i + 11).padStart(4, '0')}`, roles: ['teacher'] });
+    await q(`INSERT INTO staff (tenant_id, user_id, campus_id, employee_no, full_name, designation, department, gender, joining_date) VALUES ($1,$2,$3,$4,$5,'Class Teacher','Teaching',$6,'2024-04-01')`,
+      [g, uid, gc, `GV-EMP-${i + 1}`, name, gender]);
+  }
+
+  // ------------------------------------------------------- two more schools on the platform (Super Admin panel demo)
+  const smallSchool = async o => {
+    const id = (await one(`INSERT INTO tenant (code, name, status, settings, created_at) VALUES ($1,$2,$3,$4, now() - make_interval(days => $5::int)) RETURNING id`,
+      [o.code, o.name, o.status ?? 'active', JSON.stringify({ ...JSON.parse(settings(o.prefix)), profile: o.profile, ...(o.statusReason ? { platform: { statusReason: o.statusReason, statusChangedAt: new Date().toISOString() } } : {}) }), o.age])).id;
+    const ses = (await one(`INSERT INTO academic_session (tenant_id, name, starts_on, ends_on, is_active) VALUES ($1,'2026-27','2026-04-01','2027-03-31',true) RETURNING id`, [id])).id;
+    let empNo = 0, gr = 0;
+    for (const [ci, camp] of o.campuses.entries()) {
+      const cid = (await one(`INSERT INTO campus (tenant_id, name, address) VALUES ($1,$2,$3) RETURNING id`, [id, camp.name, camp.address])).id;
+      for (const [ti, [name, gender]] of camp.teachers.entries()) {
+        const uid = await user(id, name, { email: `${name.split(' ')[0].toLowerCase()}.${o.code}@example.pk`, mobile: `+9230088${String(o.n * 100 + ci * 10 + ti).padStart(5, '0')}`, roles: ['teacher'] });
+        await q(`INSERT INTO staff (tenant_id, user_id, campus_id, employee_no, full_name, designation, department, gender, joining_date) VALUES ($1,$2,$3,$4,$5,'Subject Teacher','Teaching',$6,'2023-08-01')`,
+          [id, uid, cid, `${o.prefix}-EMP-${++empNo}`, name, gender]);
+      }
+      for (const [k, [cls, kids]] of camp.classes.entries()) {
+        const clsId = (await one(`INSERT INTO school_class (tenant_id, campus_id, name, sort_order) VALUES ($1,$2,$3,$4) RETURNING id`, [id, cid, cls, k + 1])).id;
+        const sec = (await one(`INSERT INTO section (tenant_id, class_id, session_id, name) VALUES ($1,$2,$3,'A') RETURNING id`, [id, clsId, ses])).id;
+        for (const [r, [kid, gender]] of kids.entries()) {
+          const st = (await one(`INSERT INTO student (tenant_id, gr_no, full_name, date_of_birth, gender) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+            [id, `${o.prefix}-${++gr}`, kid, `201${7 - k}-0${(r % 9) + 1}-1${r % 9}`, gender])).id;
+          await q(`INSERT INTO enrolment (tenant_id, student_id, session_id, section_id, roll_no, valid_from) VALUES ($1,$2,$3,$4,$5,'2026-04-01')`, [id, st, ses, sec, String(r + 1)]);
+        }
+      }
+    }
+    await user(id, o.admin[0], { email: o.admin[1], mobile: o.admin[2], roles: ['school_admin'] });
+    return id;
+  };
+  const kid = (names, gender) => names.map(n => [n, gender]);
+  await smallSchool({ n: 1, code: 'sunrise', name: 'Sunrise Grammar School', prefix: 'SG', age: 45,
+    profile: { address: 'Plot 22, Block 13-D, Gulshan-e-Iqbal', city: 'Karachi', phone: '+92 21 3480 0000', email: 'office@sunrise.example.pk', website: '' },
+    admin: ['Tahira Qureshi', 'admin@sunrise.example.pk', '+923008800001'],
+    campuses: [
+      { name: 'Gulshan Campus', address: 'Block 13-D, Gulshan-e-Iqbal', teachers: [['Fozia Khan', 'female'], ['Imran Siddiqui', 'male'], ['Rubina Ali', 'female']],
+        classes: [['Class 1', [...kid(['Ali Raza', 'Hamid Khan', 'Bilal Ahmed'], 'male'), ...kid(['Sara Ali', 'Zoya Khan'], 'female')]],
+                  ['Class 2', [...kid(['Umar Farooq', 'Talha Aziz'], 'male'), ...kid(['Hira Noor', 'Iqra Shah', 'Aiman Raza'], 'female')]]] },
+      { name: 'Johar Campus', address: 'Block 9, Gulistan-e-Johar', teachers: [['Naveed Akram', 'male']],
+        classes: [['Class 1', [...kid(['Ahsan Ali', 'Saad Butt'], 'male'), ...kid(['Maha Javed'], 'female')]]] },
+    ] });
+  await smallSchool({ n: 2, code: 'citymodel', name: 'City Model School', prefix: 'CM', age: 120, status: 'suspended',
+    statusReason: 'Platform subscription not renewed since October. Reactivate once payment is received.',
+    profile: { address: 'Main Bosan Road', city: 'Multan', phone: '+92 61 4500 000', email: 'info@citymodel.example.pk', website: '' },
+    admin: ['Shahid Mehmood', 'admin@citymodel.example.pk', '+923008800002'],
+    campuses: [{ name: 'Main Campus', address: 'Main Bosan Road', teachers: [['Asma Gul', 'female'], ['Waqas Haider', 'male']],
+      classes: [['Class 3', [...kid(['Junaid Iqbal', 'Rizwan Ali'], 'male'), ...kid(['Amna Bibi', 'Sadia Noor', 'Kinza Malik'], 'female')]]] }] });
 
   await client.query('COMMIT');
   const counts = await one(`SELECT (SELECT count(*) FROM student) AS students, (SELECT count(*) FROM guardian) AS guardians, (SELECT count(*) FROM staff) AS staff, (SELECT count(*) FROM app_user) AS users`);
