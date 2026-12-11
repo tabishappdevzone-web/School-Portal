@@ -196,6 +196,15 @@ test('offline payment: cannot exceed the balance; idempotent; lifts that student
   const amt = typeof balance === 'object' ? balance.amount : balance;
   const over = await api('POST', '/payments/offline', { ...tok(accountant), headers: { 'Idempotency-Key': uuid() }, body: { invoiceIds: [inv.id], amount: Number(amt) + 1, method: 'cash', paidOn: '2026-12-01' } });
   assert.equal(over.status, 422);
+  // From 11 Dec the seeded December voucher (due 10 Dec) is overdue too: clear the student's other
+  // overdue vouchers first, so the payment below is the one that settles the dues.
+  const others = (await api('GET', `/invoices?q=${h.grNo}&status=overdue`, tok(accountant))).data.filter(x => x.id !== inv.id);
+  for (const o of others) {
+    const b = (await api('GET', `/invoices/${o.id}`, tok(accountant))).data.balance;
+    const r = await api('POST', '/payments/offline', { ...tok(accountant), headers: { 'Idempotency-Key': uuid() },
+      body: { invoiceIds: [o.id], amount: typeof b === 'object' ? b.amount : b, method: 'cash', paidOn: '2026-12-11' } });
+    assert.equal(r.status, 201, JSON.stringify(r.data));
+  }
   const key = uuid();
   const body = { invoiceIds: [inv.id], amount: amt, method: 'bank_challan', reference: 'BANK-TEST-1', paidOn: '2026-12-01' };
   const ok = await api('POST', '/payments/offline', { ...tok(accountant), headers: { 'Idempotency-Key': key }, body });
