@@ -3,7 +3,7 @@ import { Db, Q } from '../db/db.service';
 import { Auth, AuthCtx, Perm } from '../auth/auth.context';
 import { todayIn } from '../common/util';
 import { activeEnrolment } from '../common/academic-scope';
-import { slotsOn } from '../timetable/timetable.service';
+import { breakDutiesOf, slotsOn } from '../timetable/timetable.service';
 import { unmarkedSections } from '../attendance/attendance.service';
 import { absentStaff } from '../timetable/substitutions.service';
 import { FeesService } from '../fees/fees.service';
@@ -119,7 +119,12 @@ export class DashboardController {
           `SELECT count(*)::int AS n FROM leave_application l JOIN enrolment e ON e.student_id = l.student_id AND e.status = 'active'
              JOIN section sec ON sec.id = e.section_id WHERE l.status = 'pending' AND sec.class_teacher_id = $1`, [a.staffId])).n;
         const me = await q.one(`SELECT status, check_in_at AS "checkInAt" FROM staff_attendance WHERE staff_id = $1 AND on_date = $2`, [a.staffId, today]);
-        return { role: a.role, generatedAt, sections, subjects, todaySlots: slots, pendingAttendance: pendingAtt, myAttendance: me, notices, upcomingHolidays: holidays, tiles: [
+        const dow = ((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7) + 1;   // 1 = Monday, as in the bell schedule
+        const offToday = new Set((await q.many<{ c: string | null }>(
+          `SELECT campus_id AS c FROM holiday WHERE $1::date BETWEEN starts_on AND ends_on`, [today])).map(h => h.c));
+        const breakDuties = (a.staffId ? await breakDutiesOf(q, a.staffId) : [])
+          .map(({ campusId, ...d }) => ({ ...d, today: d.dayOfWeek === dow && !offToday.has(null) && !offToday.has(campusId) }));
+        return { role: a.role, generatedAt, sections, subjects, todaySlots: slots, breakDuties, pendingAttendance: pendingAtt, myAttendance: me, notices, upcomingHolidays: holidays, tiles: [
           { key: 'timetable', label: "Today's periods", value: slots.length, sub: slots.some(s => s.kind === 'substitution') ? `${slots.filter(s => s.kind === 'substitution').length} substitution(s)` : undefined, link: '/timetable' },
           { key: 'attendance', label: 'Sections pending attendance', value: pendingAtt.length, link: '/attendance' },
           { key: 'homework', label: 'Homework to review', value: toReview, link: '/diary' },

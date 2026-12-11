@@ -34,6 +34,21 @@ async function breaksByDay(q: Q, campusId: string): Promise<Map<number, Break[]>
   return out;
 }
 
+/** One teacher's weekly break duties with the break times from their campus bell schedule (teacher dashboard). */
+export async function breakDutiesOf(q: Q, staffId: string) {
+  const ds = await q.many<{ campusId: string; dayOfWeek: number; afterPeriod: number; area: string; note: string | null }>(
+    `SELECT bd.campus_id AS "campusId", bd.day_of_week AS "dayOfWeek", bd.after_period AS "afterPeriod", bd.area, bd.note
+       FROM break_duty bd WHERE bd.staff_id = $1 ORDER BY bd.day_of_week, bd.after_period, bd.area`, [staffId]);
+  const campuses = new Map<string, Map<number, Break[]>>();
+  const out: { campusId: string; dayOfWeek: number; day: string; afterPeriod: number; startsAt: string; endsAt: string; area: string; note: string | null }[] = [];
+  for (const d of ds) {
+    if (!campuses.has(d.campusId)) campuses.set(d.campusId, await breaksByDay(q, d.campusId));
+    const b = campuses.get(d.campusId)!.get(d.dayOfWeek)?.find(x => x.afterPeriod === d.afterPeriod);
+    if (b) out.push({ campusId: d.campusId, dayOfWeek: d.dayOfWeek, day: DAYS[d.dayOfWeek], afterPeriod: d.afterPeriod, startsAt: b.startsAt, endsAt: b.endsAt, area: d.area, note: d.note });
+  }
+  return out;
+}
+
 /** Puts the roster's duties (only active staff) into the breaks; `staffId` limits them to one teacher. */
 async function withDuties(q: Q, campusId: string | null, breaks: Map<number, Break[]>, staffId?: string) {
   const ds = await q.many(

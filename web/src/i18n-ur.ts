@@ -2,6 +2,10 @@
 // reviewed by hand; i18n.tsx applies it to the rendered page when Urdu is chosen. Missing entries stay in English.
 export const UR_TEXT: Record<string, string> = {
   "School Management Portal": "اسکول مینجمنٹ پورٹل",
+  "My break duties": "میری وقفے کی ڈیوٹیاں",
+  "Break duty today:": "آج وقفے کی ڈیوٹی:",
+  "after period": "پیریڈ کے بعد",
+  "Area": "جگہ",
   "— correction:": "— درستی:",
   "— effective": "— مؤثر",
   "— here is what was covered.": "— یہ ہے جو پڑھایا گیا۔",

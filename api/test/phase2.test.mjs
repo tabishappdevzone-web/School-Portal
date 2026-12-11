@@ -89,10 +89,18 @@ test('timetable: breaks between periods, break duty shows in the teacher\'s week
   assert.equal(sec.breaks[0].duties.length, 0);
   const roster = (await api('GET', `/break-duties?campusId=${main.id}`, { token: admin.accessToken })).data;
   assert.ok(roster.days.find(d => d.dayOfWeek === day.dow).breaks[0].duties.some(x => x.id === added.data.id));
+  // The teacher's dashboard lists the week's duties with the break time; "today" only on that weekday
+  const dash = (await api('GET', '/dashboards/me', { token: ct3a.accessToken })).data;
+  const d1 = dash.breakDuties.find(x => x.area === 'Library');
+  assert.ok(d1, 'duty on the teacher dashboard');
+  assert.deepEqual([d1.dayOfWeek, d1.afterPeriod, d1.startsAt, d1.endsAt, d1.note], [day.dow, brk.afterPeriod, brk.startsAt, brk.endsAt, 'junior block']);
+  assert.equal(typeof d1.today, 'boolean');
+  if (d1.today) assert.equal(d1.dayOfWeek, ((new Date().getDay() + 6) % 7) + 1);
 
   assert.equal((await api('DELETE', `/break-duties/${added.data.id}`, { token: admin.accessToken })).status, 204);
   const after = (await api('GET', '/timetable?view=week', { token: ct3a.accessToken })).data.days.find(d => d.dow === day.dow);
   assert.equal(after.breaks[0].duties.length, 0);
+  assert.ok(!(await api('GET', '/dashboards/me', { token: ct3a.accessToken })).data.breakDuties.some(x => x.area === 'Library'));
 });
 
 // ------------------------------------------------------------ attendance

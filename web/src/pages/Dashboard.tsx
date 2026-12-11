@@ -94,15 +94,31 @@ export default function Dashboard() {
     </>
   );
 
+  const duties: any[] = data.breakDuties ?? [];
+  const dutyToday = duties.filter(d => d.today);
+  const dutyCard = duties.length > 0 && (
+    <Card title={t('My break duties')} right={<Link to="/timetable">{t('Timetable')}</Link>} pad={false}>
+      <table className="tbl"><thead><tr><th>{t('Day')}</th><th>{t('Time')}</th><th>{t('Area')}</th></tr></thead>
+        <tbody>{duties.map((d, i) => (
+          <tr key={i} className={d.today ? 'selrow' : undefined}>
+            <td><b>{t(d.day)}</b>{d.today && <> <span className="chip warn">{t('Today')}</span></>}</td>
+            <td><span dir="ltr">{d.startsAt}–{d.endsAt}</span><div className="muted small">{t('after period')} {d.afterPeriod}</div></td>
+            <td>{d.area}{d.note && <div className="muted small">{d.note}</div>}</td></tr>))}</tbody></table>
+    </Card>
+  );
+
   if (me!.activeRole === 'teacher') return (
     <>
       <PageHead title={hello} sub={roleLabel('teacher')} actions={updated} />
       <Tiles tiles={data.tiles} />
       {data.myAttendance === null && <div className="info" style={{ marginTop: 12 }}><Icon name="i-clock" /><span>You have not checked in today. <Link to="/attendance/staff">Check in</Link></span></div>}
+      {dutyToday.length > 0 && <div className="info warn" style={{ marginTop: 12 }}><Icon name="i-bell" />
+        <span><b>{t('Break duty today:')}</b> {dutyToday.map((d, i) => <span key={i}>{i > 0 && ', '}{d.area} (<span dir="ltr">{d.startsAt}–{d.endsAt}</span>)</span>)}</span></div>}
       {data.pendingAttendance?.length > 0 && <div className="info warn" style={{ marginTop: 12 }}><Icon name="i-alert" />
         <span>Attendance not submitted: {data.pendingAttendance.map((s: any) => <Link key={s.sectionId} to={`/attendance?section=${s.sectionId}`} style={{ marginInlineEnd: 8 }}>{s.sectionLabel}</Link>)}</span></div>}
       <div className="grid g2" style={{ marginTop: 16 }}>
         {todayCard}
+        {dutyCard}
         <Card title="My sections" pad={false}>
           <table className="tbl"><thead><tr><th>{t('Section')}</th><th>Role</th><th className="num">{t('Students')}</th></tr></thead>
             <tbody>{data.sections.map((s: any) => <tr key={s.id}><td><Link to={`/students?sectionId=${s.id}`}>{s.label}</Link></td>
