@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CampusFlow — School Management Portal | Your School in Your Pocket</title>
+  <meta name="description" content="CampusFlow brings admissions, attendance, homework, fees, results and parent communication into one school portal — on the web and in a mobile app, in English and Urdu." />
+  <meta name="theme-color" content="#00A693" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="CampusFlow — School Management Portal" />
+  <meta property="og:description" content="Your School in Your Pocket. Attendance, homework, fees, results and parent messages in one portal, in English and Urdu." />
+  <meta property="og:image" content="assets/img/og-image.png" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="stylesheet" href="assets/css/site.css" />
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.5 5.2"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8 14l2.5 2.5L16 12"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M2 5h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 13.5h2"/></symbol>
+    <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></symbol>
+    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3"/></symbol>
+    <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 21v-3M16 21v-3"/><circle cx="8" cy="14.5" r="1"/><circle cx="16" cy="14.5" r="1"/></symbol>
+    <symbol id="i-brief" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 9.2-9.2M17 6l3 3M14 9l2 2"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-call" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-school" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></symbol>
+    <symbol id="i-paper" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 3.5A11 11 0 0 0 3.2 16.9L2 22l5.2-1.2A11 11 0 0 0 20.5 3.5z"/><path d="M8.5 9.5c.5 2.5 3.5 5.5 6 6l1.5-1.5-2-1-1 1c-1-.5-2.5-2-3-3l1-1-1-2z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href="#top" aria-label="CampusFlow home"><img src="assets/img/campusflow-logo.webp" width="1200" height="316" alt="CampusFlow — School Management Portal" /></a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#app">Mobile app</a>
+      <a href="#security">Security</a>
+      <a href="#start">Getting started</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a href="#" data-portal hidden>Sign in</a>
+    </nav>
+    <a class="btn primary" href="#contact" data-href="whatsapp">Book a free demo</a>
+    <button class="menu-btn" type="button" aria-label="Open menu" aria-controls="nav" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- Hero -->
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">School Management Portal</span>
+        <h1>Your school in your <span class="flow">pocket</span></h1>
+        <p class="lead">CampusFlow brings admissions, attendance, homework, fees, results and parent communication into one portal — on the web and in a mobile app, in English and Urdu.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="#contact" data-href="whatsapp"><svg class="icon"><use href="#i-chat"/></svg>Book a free demo</a>
+          <a class="btn ghost" href="#features">See what it does</a>
+        </div>
+        <ul class="hero-badges">
+          <li><svg class="icon"><use href="#i-globe"/></svg>English &amp; اردو</li>
+          <li><svg class="icon"><use href="#i-phone"/></svg>Web + mobile app</li>
+          <li><svg class="icon"><use href="#i-wallet"/></svg>Online fee payment</li>
+          <li><svg class="icon"><use href="#i-shield"/></svg>Private to each school</li>
+        </ul>
+      </div>
+      <div class="shots">
+        <div class="browser">
+          <div class="bar"><i></i><i></i><i></i><span>School Admin dashboard</span></div>
+          <img src="assets/img/screens/admin-dashboard.webp" width="1600" height="1000" alt="CampusFlow School Admin dashboard: today's attendance, sections not marked, teachers absent, fees collected and pending work" fetchpriority="high" />
+        </div>
+        <div class="phone"><img src="assets/img/screens/app-home.webp" width="600" height="1299" alt="CampusFlow mobile app for parents: each child's attendance, homework, fee dues and results" /></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><b>18</b><span>modules in one portal</span></div>
+      <div class="stat"><b>4 views</b><span>office, teachers, parents and students</span></div>
+      <div class="stat"><b>2 languages</b><span>full English and Urdu</span></div>
+      <div class="stat"><b>Web + app</b><span>computer, Android and iPhone</span></div>
+    </div>
+  </div>
+
+  <!-- Problems -->
+  <section class="section problem">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Why CampusFlow</span>
+        <h2>Less paperwork. Fewer phone calls.</h2>
+        <p class="lead">Every school juggles the same daily work. CampusFlow puts it in one place, so the office, teachers and parents all see the same up-to-date information.</p>
+      </div>
+      <div class="grid g4">
+        <div class="card"><div class="ic gold"><svg class="icon"><use href="#i-book"/></svg></div><h3>Paper registers</h3><p>Attendance in registers and monthly totals counted by hand — now one tap per class, with totals ready.</p></div>
+        <div class="card"><div class="ic gold"><svg class="icon"><use href="#i-wallet"/></svg></div><h3>Fee collection</h3><p>No more chasing challans and matching bank slips — vouchers, reminders, online payment and receipts are automatic.</p></div>
+        <div class="card"><div class="ic gold"><svg class="icon"><use href="#i-call"/></svg></div><h3>Parents’ calls</h3><p>“Was my child present? What is today’s homework?” — parents see it in the app, so the office phone stays quiet.</p></div>
+        <div class="card"><div class="ic gold"><svg class="icon"><use href="#i-award"/></svg></div><h3>Results by hand</h3><p>Marks go in once; report cards, positions and progress reports come out without typing them again.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="section soft" id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Features</span>
+        <h2>Everything a school runs on</h2>
+        <p class="lead">Start with the basics and switch on more modules as you grow. Every module works on the web, and the parts parents, students and teachers need are in the app.</p>
+      </div>
+      <div class="grid g3 feature">
+        <div class="card"><div class="ic"><svg class="icon"><use href="#i-file"/></svg></div><h3>Admissions &amp; student records</h3>
+          <ul><li>Online admission form with documents</li><li>Student profiles, ID cards with QR code</li><li>Bonafide, character and leaving certificates</li></ul></div>
+        <div class="card"><div class="ic"><svg class="icon"><use href="#i-cal"/></svg></div><h3>Attendance &amp; leave</h3>
+          <ul><li>Class register in a few taps</li><li>Absence alert to parents the same day</li><li>Staff check-in, leave requests and reports</li></ul></div>
+        <div class="card"><div class="ic"><svg class="icon"><use href="#i-clock"/></svg></div><h3>Timetable &amp; substitutions</h3>
+          <ul><li>Clash checks for teachers, sections and rooms</li><li>Cover for absent teachers in minutes</li><li>Break-duty roster and printable PDFs</li></ul></div>
+        <div class="card"><div class="ic"><svg class="icon"><use href="#i-book"/></svg></div><h3>Homework &amp; daily diary</h3>
+          <ul><li>Diary and homework for each class</li><li>Online submissions and teacher review</li><li>Lesson planners, books &amp; notes library</li></ul></div>
+        <div class="card"><div class="ic"><svg class="icon"><use href="#i-wallet"/></svg></div><h3>Fees &amp; online payment</h3>
+          <ul><li>Monthly vouchers, concessions and fines</li><li>Pay by JazzCash, Easypaisa, bank or card*</li><li>Receipts, defaulter and collection reports</li></ul></div>
+        <div class="card"><div class="ic"><svg class="icon"><use href="#i-award"/></svg></div><h3>Exams &amp; results</h3>
+          <ul><li>Marks entry with checks</li><li>Report cards, positions and analytics</li><li>Progress reports; results held for unpaid dues if you choose</li></ul></div>
+        <div class="card"><div class="ic"><svg class="icon"><use href="#i-msg"/></svg></div><h3>Parent communication</h3>
+          <ul><li>Notices, messages and app notifications</li><li>WhatsApp and SMS alerts in English or Urdu*</li><li>Meetings, PTM day booking and complaints</li></ul></div>
+        <div class="card"><div class="ic"><svg class="icon"><use href="#i-video"/></svg></div><h3>Online classes &amp; quizzes</h3>
+          <ul><li>Scheduled online lectures with attendance</li><li>Quizzes that mark themselves</li><li>Recordings for students who missed class*</li></ul></div>
+        <div class="card"><div class="ic"><svg class="icon"><use href="#i-open"/></svg></div><h3>Library</h3>
+          <ul><li>Catalogue with ISBN check</li><li>Issue, return, renewals and fines</li><li>Overdue reminders to students and parents</li></ul></div>
+        <div class="card"><div class="ic"><svg class="icon"><use href="#i-bus"/></svg></div><h3>Transport</h3>
+          <ul><li>Routes, stops, vehicles and drivers</li><li>Transport fee on the same voucher</li><li>Optional live bus location for parents</li></ul></div>
+        <div class="card"><div class="ic"><svg class="icon"><use href="#i-brief"/></svg></div><h3>Payroll &amp; school store</h3>
+          <ul><li>Salaries, advances and monthly payroll</li><li>Payslips for staff in the app</li><li>Store stock and staff requisitions</li></ul></div>
+        <div class="card"><div class="ic"><svg class="icon"><use href="#i-image"/></svg></div><h3>Photo gallery</h3>
+          <ul><li>Event albums approved by the Principal</li><li>Shown only to the families they are meant for</li><li>Respects each parent’s photo consent</li></ul></div>
+      </div>
+      <p class="small center" style="margin-top:22px">* Uses the school’s own account with the payment, WhatsApp/SMS or video provider; their charges apply.</p>
+    </div>
+  </section>
+
+  <!-- Showcase -->
+  <section class="section">
+    <div class="wrap">
+      <div class="show">
+        <div class="show-img browser"><div class="bar"><i></i><i></i><i></i><span>Attendance</span></div>
+          <img src="assets/img/screens/attendance.webp" width="1600" height="1000" alt="Class register in CampusFlow: one row per student with Present, Absent, Late and Leave buttons" loading="lazy" /></div>
+        <div>
+          <span class="eyebrow">For teachers</span>
+          <h2>Attendance in under a minute</h2>
+          <p class="lead">Teachers mark the register on the computer or the phone. Parents of absent children get a message the same morning.</p>
+          <ul class="ticks">
+            <li><svg class="icon"><use href="#i-check"/></svg>Present, absent, late or on leave — one tap each</li>
+            <li><svg class="icon"><use href="#i-check"/></svg>The office sees at once which sections are not marked</li>
+            <li><svg class="icon"><use href="#i-check"/></svg>Monthly registers and reports without counting</li>
+          </ul>
+        </div>
+      </div>
+      <div class="show rev">
+        <div class="show-img browser"><div class="bar"><i></i><i></i><i></i><span>Fees &amp; payments</span></div>
+          <img src="assets/img/screens/fees.webp" width="1600" height="1000" alt="Fee vouchers in CampusFlow with month, due date, status and balance for each student" loading="lazy" /></div>
+        <div>
+          <span class="eyebrow">For the accounts office</span>
+          <h2>Fees that collect themselves</h2>
+          <p class="lead">Vouchers are made every month for every class. Parents pay online or at the bank, and the receipt is ready the moment the payment is confirmed.</p>
+          <ul class="ticks">
+            <li><svg class="icon"><use href="#i-check"/></svg>Concessions, siblings, fines and transport fee on one voucher</li>
+            <li><svg class="icon"><use href="#i-check"/></svg>Daily collection, defaulters and class-wise reports</li>
+            <li><svg class="icon"><use href="#i-check"/></svg>Refunds and corrections with a full audit trail</li>
+          </ul>
+        </div>
+      </div>
+      <div class="show">
+        <div class="show-img browser"><div class="bar"><i></i><i></i><i></i><span>Timetable</span></div>
+          <img src="assets/img/screens/timetable-teacher.webp" width="1600" height="1000" alt="A teacher's weekly timetable in CampusFlow with days as rows, periods as columns and the break" loading="lazy" /></div>
+        <div>
+          <span class="eyebrow">For the Principal</span>
+          <h2>The whole school at a glance</h2>
+          <p class="lead">Timetables without clashes, cover for absent teachers, and a dashboard that shows what needs attention today.</p>
+          <ul class="ticks">
+            <li><svg class="icon"><use href="#i-check"/></svg>Teacher, section and room timetables, printable as PDF</li>
+            <li><svg class="icon"><use href="#i-check"/></svg>Substitutions suggested from free teachers</li>
+            <li><svg class="icon"><use href="#i-check"/></svg>Break-duty roster so every corridor is covered</li>
+          </ul>
+        </div>
+      </div>
+      <div class="show rev">
+        <div class="show-img browser"><div class="bar"><i></i><i></i><i></i><span>Parent dashboard</span></div>
+          <img src="assets/img/screens/parent-dashboard.webp" width="1600" height="1000" alt="Parent dashboard in CampusFlow showing two children with attendance, homework, fee dues, notices and holidays" loading="lazy" /></div>
+        <div>
+          <span class="eyebrow">For parents</span>
+          <h2>Every child, one login</h2>
+          <p class="lead">Parents with more than one child at the school see them all in one place — attendance, homework, diary, fees and results.</p>
+          <ul class="ticks">
+            <li><svg class="icon"><use href="#i-check"/></svg>Pay fees online and download receipts</li>
+            <li><svg class="icon"><use href="#i-check"/></svg>Book a parent-teacher meeting slot</li>
+            <li><svg class="icon"><use href="#i-check"/></svg>Message the class teacher and apply for leave</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Roles -->
+  <section class="section mint">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">One portal, the right view for everyone</span>
+        <h2>Each person sees only what is theirs</h2>
+      </div>
+      <div class="grid g4">
+        <div class="card role"><h3><span class="ic navy"><svg class="icon"><use href="#i-school"/></svg></span>Principal &amp; office</h3><p>Admissions, staff, timetable, fees, results and reports — with approvals and an audit trail.</p></div>
+        <div class="card role"><h3><span class="ic"><svg class="icon"><use href="#i-users"/></svg></span>Teachers</h3><p>Their periods, registers, diary, homework, marks and messages — for their own sections only.</p></div>
+        <div class="card role"><h3><span class="ic gold"><svg class="icon"><use href="#i-msg"/></svg></span>Parents</h3><p>Attendance, homework, fees, results and school notices for their own children.</p></div>
+        <div class="card role"><h3><span class="ic navy"><svg class="icon"><use href="#i-award"/></svg></span>Students</h3><p>Timetable, homework, quizzes, online classes and results.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mobile app -->
+  <section class="section" id="app">
+    <div class="wrap">
+      <div class="app-band">
+        <div>
+          <span class="eyebrow" style="color:#5FE3CF">Mobile app</span>
+          <h2>Your school in your pocket</h2>
+          <p>The CampusFlow app is for parents, students and teachers. It signs in with the school code and works in English and Urdu.</p>
+          <ul class="ticks">
+            <li><svg class="icon"><use href="#i-check"/></svg>Notifications for absence, homework, fees, results and notices</li>
+            <li><svg class="icon"><use href="#i-check"/></svg>Teachers mark attendance and write the diary from the phone</li>
+            <li><svg class="icon"><use href="#i-check"/></svg>Recent information stays readable on a weak connection</li>
+            <li><svg class="icon"><use href="#i-check"/></svg>One login for all of a parent’s children</li>
+          </ul>
+          <p class="note">Android and iPhone. Store links will be added here when the app is published.</p>
+        </div>
+        <div class="app-phones">
+          <div class="phone"><img src="assets/img/screens/app-signin.webp" width="600" height="1299" alt="CampusFlow app sign-in screen with role choice and school code" loading="lazy" /></div>
+          <div class="phone"><img src="assets/img/screens/app-home.webp" width="600" height="1299" alt="CampusFlow app home screen for a parent with two children" loading="lazy" /></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Urdu -->
+  <section class="section soft">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">English and Urdu</span>
+        <h2>Made for schools in Pakistan</h2>
+        <p class="lead">Every screen is available in Urdu, right to left. Parents choose their language, and WhatsApp and SMS messages go out in Urdu too.</p>
+      </div>
+      <div class="card urdu-card">
+        <div>
+          <h3>Attendance alert</h3>
+          <p>Dear parent, Hamza was marked absent today (11 Dec). Please contact the class teacher if this is not correct. — Bright Future School</p>
+        </div>
+        <div class="ur" lang="ur">محترم والدین، حمزہ آج (11 دسمبر) غیر حاضر ہے۔ اگر یہ درست نہیں تو کلاس ٹیچر سے رابطہ کریں۔ — برائٹ فیوچر اسکول</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Security -->
+  <section class="section sec" id="security">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Security &amp; privacy</span>
+        <h2>Your school’s data stays your school’s</h2>
+        <p class="lead">Children’s information needs care. CampusFlow is built so that each school, family and teacher sees only what they should.</p>
+      </div>
+      <div class="grid g3">
+        <div class="card"><span class="ic"><svg class="icon"><use href="#i-db"/></svg></span><div><h3>Separate for every school</h3><p>Each school’s records are kept apart at the database level. One school can never see another’s data.</p></div></div>
+        <div class="card"><span class="ic"><svg class="icon"><use href="#i-users"/></svg></span><div><h3>Only what each role needs</h3><p>Teachers see their own sections, parents their own children. Permissions are set per role.</p></div></div>
+        <div class="card"><span class="ic"><svg class="icon"><use href="#i-lock"/></svg></span><div><h3>Sensitive fields encrypted</h3><p>CNIC and B-form numbers, medical notes and bank details are encrypted and hidden unless permitted.</p></div></div>
+        <div class="card"><span class="ic"><svg class="icon"><use href="#i-key"/></svg></span><div><h3>Two-step sign-in</h3><p>Admin, Principal and accountant accounts use a one-time code as well as the password.</p></div></div>
+        <div class="card"><span class="ic"><svg class="icon"><use href="#i-eye"/></svg></span><div><h3>Every change recorded</h3><p>An audit log keeps who changed what and when — for fees, results, records and settings.</p></div></div>
+        <div class="card"><span class="ic"><svg class="icon"><use href="#i-shield"/></svg></span><div><h3>Backups and safe uploads</h3><p>Encrypted daily backups with regular restore tests, and every uploaded file is scanned for viruses.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Getting started -->
+  <section class="section soft" id="start">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Getting started</span>
+        <h2>Live in about four weeks</h2>
+        <p class="lead">We set CampusFlow up with your school’s own classes, students and fees, and train your staff.</p>
+      </div>
+      <div class="grid g3 steps">
+        <div class="card step"><h3>Agree and sign up</h3><p>We create your school account and give you a school code.</p></div>
+        <div class="card step"><h3>Share school details</h3><p>Name, logo, campuses, session dates, classes and sections.</p></div>
+        <div class="card step"><h3>Send your data in Excel</h3><p>Students, parents’ mobile numbers, staff and old fee dues.</p></div>
+        <div class="card step"><h3>Set fees and timetable</h3><p>Fee structure, concessions, bell times and periods.</p></div>
+        <div class="card step"><h3>Training</h3><p>Short hands-on sessions for the office, teachers and accountant, with written guides.</p></div>
+        <div class="card step"><h3>Go live</h3><p>Parents get their login by SMS, and we support you closely in the first weeks.</p></div>
+      </div>
+      <div class="timeline">
+        <div class="card"><b>WEEK 1</b><h3>Setup</h3><p class="small">School account, profile, campuses, classes and subjects.</p></div>
+        <div class="card"><b>WEEK 2</b><h3>Data</h3><p class="small">Students, parents and staff imported; fees and timetable set.</p></div>
+        <div class="card"><b>WEEK 3</b><h3>Training and trial</h3><p class="small">Staff training and a trial run with real classes.</p></div>
+        <div class="card"><b>WEEK 4</b><h3>Go live</h3><p class="small">Parents invited; close support while everyone settles in.</p></div>
+      </div>
+      <p class="small center" style="margin-top:16px">The timing depends on how quickly the school’s data is ready.</p>
+
+      <div class="grid g3 checklist" style="margin-top:48px">
+        <div class="card"><h3><svg class="icon"><use href="#i-school"/></svg>School information</h3>
+          <ul><li>School name, logo and address</li><li>Campuses</li><li>Session start and end dates</li><li>Classes, sections and subjects</li><li>Holidays and school timings</li></ul></div>
+        <div class="card"><h3><svg class="icon"><use href="#i-grid"/></svg>Data in Excel</h3>
+          <ul><li>Students with GR no. and class</li><li>Father or guardian name and mobile (WhatsApp)</li><li>Staff with mobile and designation</li><li>Fee structure per class</li><li>Old fee dues (arrears)</li></ul></div>
+        <div class="card"><h3><svg class="icon"><use href="#i-users"/></svg>People and accounts</h3>
+          <ul><li>One School Admin as the point person</li><li>Bank details for the challan</li><li>Payment gateway merchant account (optional)</li><li>WhatsApp business number (optional)</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section class="section" id="pricing">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">Pricing</span>
+        <h2>Simple pricing per student</h2>
+      </div>
+      <div class="card price">
+        <p class="small">All modules, web portal and mobile app</p>
+        <div class="amount" data-fill="price">[PKR ___ per student per month]</div>
+        <p class="small">Yearly packages and multi-campus pricing available.</p>
+        <ul>
+          <li><svg class="icon"><use href="#i-check"/></svg>Setup with your school’s data</li>
+          <li><svg class="icon"><use href="#i-check"/></svg>Training for every role</li>
+          <li><svg class="icon"><use href="#i-check"/></svg>English and Urdu</li>
+          <li><svg class="icon"><use href="#i-check"/></svg>Android and iPhone app</li>
+          <li><svg class="icon"><use href="#i-check"/></svg>Daily encrypted backups</li>
+          <li><svg class="icon"><use href="#i-check"/></svg>Phone and WhatsApp support</li>
+        </ul>
+        <a class="btn primary" href="#contact" data-href="whatsapp">Ask for a quote</a>
+        <p class="small" style="margin-top:16px">SMS, WhatsApp and payment gateway charges are billed by those providers at their own rates.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section soft" id="faq">
+    <div class="wrap">
+      <div class="section-head"><span class="eyebrow">FAQ</span><h2>Questions schools ask</h2></div>
+      <div class="faq">
+        <details><summary>Does it work in Urdu?</summary><p>Yes. Every screen of the web portal and the app can be switched to Urdu, and WhatsApp and SMS templates have Urdu versions. Notices and diary entries stay in the language the teacher writes them in.</p></details>
+        <details><summary>Can parents pay fees online?</summary><p>Yes. Parents can pay with JazzCash, Easypaisa, bank transfer or card through the school’s own payment provider account, or pay the printed challan at the bank. A voucher is marked paid only after the provider confirms the payment.</p></details>
+        <details><summary>We have more than one campus. Is that supported?</summary><p>Yes. Campuses share one school account, with their own timetables, bell times and reports, and the office can see each campus or all of them together.</p></details>
+        <details><summary>Can we bring our existing records?</summary><p>Yes. Students, parents, staff and old fee dues are imported from Excel. The import shows any problems before anything is saved.</p></details>
+        <details><summary>Do we need to buy servers or software?</summary><p>No. CampusFlow runs online in a web browser and on phones. Staff only need a computer or phone with internet.</p></details>
+        <details><summary>What if the internet is slow?</summary><p>The app keeps recent information readable on a weak connection, and pages are kept light so they load quickly on mobile data.</p></details>
+        <details><summary>Who can see a child’s information?</summary><p>Only the school staff who work with that child and the child’s own parents or guardians. Each school’s data is kept separate, and sensitive details are encrypted. See our <a href="privacy.html">privacy policy</a>.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section class="section" id="contact">
+    <div class="wrap">
+      <div class="contact">
+        <div>
+          <h2>See CampusFlow with your own school</h2>
+          <p>Book a free 30-minute demo. We will show the portal and the app with classes like yours and answer your questions.</p>
+          <a class="btn light" href="#contact" data-href="whatsapp"><svg class="icon"><use href="#i-chat"/></svg>Message us on WhatsApp</a>
+        </div>
+        <ul class="contact-list">
+          <li><a href="#contact" data-href="phone"><svg class="icon"><use href="#i-call"/></svg><span data-fill="phone">[+92 3XX XXXXXXX]</span></a></li>
+          <li><a href="#contact" data-href="email"><svg class="icon"><use href="#i-mail"/></svg><span data-fill="email">[hello@yourdomain.pk]</span></a></li>
+          <li><span><svg class="icon"><use href="#i-pin"/></svg><span data-fill="address">[Office address, City]</span></span></li>
+          <li><span><svg class="icon"><use href="#i-clock"/></svg><span data-fill="hours">[Mon–Sat, 9:00–18:00]</span></span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <img class="foot-logo" src="assets/img/campusflow-logo.webp" width="1200" height="316" alt="CampusFlow — School Management Portal" loading="lazy" />
+        <p style="margin-top:16px">School management portal and mobile app for schools in Pakistan, in English and Urdu.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul><li><a href="#features">Features</a></li><li><a href="#app">Mobile app</a></li><li><a href="#security">Security</a></li><li><a href="#pricing">Pricing</a></li></ul>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <ul><li><a href="#contact">Contact</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms of service</a></li></ul>
+      </div>
+    </div>
+    <div class="copy"><span>© <span data-year>2026</span> <span data-fill="company">[Your company name]</span>. All rights reserved.</span><span>CampusFlow — Your School in Your Pocket</span></div>
+  </div>
+</footer>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>

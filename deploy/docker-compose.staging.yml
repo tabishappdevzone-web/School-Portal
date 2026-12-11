@@ -13,8 +13,10 @@ services:
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env.production}
+      SITE_DOMAIN: ${SITE_DOMAIN:-website.localhost}  # marketing website; empty = internal name only (off)
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../website:/srv/website:ro  # marketing website, privacy policy and terms
       - caddy_data:/data         # certificates: keep this volume, or Let's Encrypt limits may bite
       - caddy_config:/config
     depends_on: [web]

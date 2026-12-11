@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
 # Creates deploy/.env.production on the staging server with fresh random secrets.
-# Run on the server:  bash deploy/staging/make-env.sh staging.example.com
+# Run on the server:  bash deploy/staging/make-env.sh staging.example.com [example.com]
+# The optional second name serves the marketing website (website/ folder) and its www. alias.
 # The secrets are made on the server and never leave it. Keep a copy of ENCRYPTION_KEY and
 # BACKUP_KEY in a password manager: without them the backups cannot be read.
 set -euo pipefail
 
 DOMAIN="${1:-}"
+SITE_DOMAIN="${2:-}"
 if ! [[ "$DOMAIN" =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]]; then
-  echo "Usage: bash deploy/staging/make-env.sh staging.example.com" >&2; exit 1
+  echo "Usage: bash deploy/staging/make-env.sh staging.example.com [example.com]" >&2; exit 1
+fi
+if [ -n "$SITE_DOMAIN" ] && ! [[ "$SITE_DOMAIN" =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]]; then
+  echo "The website name \"$SITE_DOMAIN\" does not look like a domain." >&2; exit 1
 fi
 OUT="$(cd "$(dirname "$0")/.." && pwd)/.env.production"
 if [ -e "$OUT" ]; then echo "$OUT already exists; not overwriting it." >&2; exit 1; fi
@@ -21,6 +26,7 @@ umask 077
 cat > "$OUT" <<ENV
 # Staging settings, made by deploy/staging/make-env.sh on $(date -u +%Y-%m-%d).
 DOMAIN=$DOMAIN
+SITE_DOMAIN=$SITE_DOMAIN
 NODE_ENV=production
 PORT=3000
 PUBLIC_WEB_URL=https://$DOMAIN

@@ -25,6 +25,20 @@
         "8081"
       ],
       "port": 8081
+    },
+    {
+      "name": "website",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4173",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "website"
+      ],
+      "port": 4173
     }
   ]
 }

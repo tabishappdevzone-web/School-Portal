@@ -9,3 +9,30 @@
 	}
 	reverse_proxy web:8080
 }
+
+# Marketing website (website/ folder, static files) on the main domain, e.g. example.com.
+# Set SITE_DOMAIN in .env.production to switch it on; until then it answers only on the
+# internal name website.localhost, which never asks Let's Encrypt for a certificate.
+# For the www redirect, add an A record for www.SITE_DOMAIN as well.
+{$SITE_DOMAIN:website.localhost} {
+	root * /srv/website
+	encode zstd gzip
+	file_server
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+	@assets path /assets/* /favicon.png /apple-touch-icon.png
+	header @assets Cache-Control "public, max-age=604800"
+	handle_errors {
+		redir * / 302
+	}
+}
+
+www.{$SITE_DOMAIN:website.localhost} {
+	redir https://{$SITE_DOMAIN:website.localhost}{uri} permanent
+}

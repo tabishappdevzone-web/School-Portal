@@ -29,6 +29,7 @@ demo schools loaded. Use it for school demos, UAT (`uat-checklist.md`) and provi
 
 1. **DNS:** add an `A` record for the staging name (e.g. `staging.example.com`) pointing at the
    server's IPv4 address. Wait until `nslookup staging.example.com` returns that address.
+   For the marketing website, also point `example.com` and `www.example.com` at the same address.
 2. **Prepare the server** (from your computer, Git Bash):
    ```bash
    scp deploy/staging/server-setup.sh root@SERVER_IP:/root/
@@ -38,8 +39,11 @@ demo schools loaded. Use it for school demos, UAT (`uat-checklist.md`) and provi
 3. **Send the code once and create the settings file on the server:**
    ```bash
    git archive --format=tar HEAD | ssh root@SERVER_IP 'mkdir -p /opt/school-portal && tar -x -C /opt/school-portal'
-   ssh root@SERVER_IP 'bash /opt/school-portal/deploy/staging/make-env.sh staging.example.com'
+   ssh root@SERVER_IP 'bash /opt/school-portal/deploy/staging/make-env.sh staging.example.com example.com'
    ```
+   The second name (optional) serves the marketing website from `website/` — home page,
+   `privacy.html` and `terms.html` — with `www.` redirecting to it. Leave it out to skip the
+   website; to add it later, set `SITE_DOMAIN=example.com` in `.env.production` and deploy again.
    The secrets are generated on the server. Copy `ENCRYPTION_KEY` and `BACKUP_KEY` from
    `/opt/school-portal/deploy/.env.production` into a password manager.
 4. **Build, migrate, load the demo schools and start:**
