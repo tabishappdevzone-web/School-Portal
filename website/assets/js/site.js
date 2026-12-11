@@ -29,7 +29,49 @@
       if (e.target.tagName === 'A') { nav.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
     });
   }
+  // Day / dark mode toggle (theme.js already applied the starting theme).
+  var root = document.documentElement, meta = document.querySelector('meta[name="theme-color"]');
+  var themeBtn = document.querySelector('.theme-btn');
+  var applyTheme = function (t, save) {
+    root.setAttribute('data-theme', t);
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#0A1424' : '#00A693');
+    if (themeBtn) themeBtn.setAttribute('aria-label', t === 'dark' ? 'Switch to day mode' : 'Switch to dark mode');
+    if (save) { try { localStorage.setItem('cf-theme', t); } catch (e) {} }
+  };
+  applyTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', false);
+  if (themeBtn) themeBtn.addEventListener('click', function () {
+    applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true);
+  });
+  if (window.matchMedia) {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var follow = function (e) { var saved = null; try { saved = localStorage.getItem('cf-theme'); } catch (x) {} if (!saved) applyTheme(e.matches ? 'dark' : 'light', false); };
+    if (mq.addEventListener) mq.addEventListener('change', follow); else if (mq.addListener) mq.addListener(follow);
+  }
+
   var head = document.querySelector('.site-head');
   var onScroll = function () { if (head) head.classList.toggle('scrolled', window.scrollY > 8); };
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  // Gentle fade-up for content below the first screen (content above it never hides).
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if ('IntersectionObserver' in window && !reduce) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var el = e.target; io.unobserve(el); el.classList.add('in');
+        // Once shown, drop the reveal classes so hover and theme transitions run at their own speed.
+        setTimeout(function () { el.classList.remove('reveal', 'in'); el.style.transitionDelay = ''; }, 1100);
+      });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    var groups = document.querySelectorAll('.section-head, .grid, .show, .app-band, .included, .urdu-card, .timeline, .faq, .contact, .legal h2');
+    groups.forEach(function (g) {
+      var items = g.classList.contains('grid') || g.classList.contains('timeline') ? g.children : [g];
+      Array.prototype.forEach.call(items, function (el, i) {
+        if (el.getBoundingClientRect().top < window.innerHeight) return;
+        el.classList.add('reveal');
+        el.style.transitionDelay = Math.min(i % 4, 3) * 80 + 'ms';
+        io.observe(el);
+      });
+    });
+  }
 })();

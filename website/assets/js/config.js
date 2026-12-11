@@ -9,6 +9,5 @@ window.CAMPUSFLOW = {
   city: '[City]',                     // courts named in the terms of service
   region: '[Pakistan / region agreed with the school]', // where data is hosted (privacy policy)
   hours: '[Mon–Sat, 9:00–18:00]',
-  price: '[PKR ___ per student per month]',
   portalUrl: '',                       // e.g. 'https://app.yourdomain.pk' — adds a "Sign in" link to the header
 };

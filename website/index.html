@@ -12,6 +12,8 @@
   <meta property="og:image" content="assets/img/og-image.png" />
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="color-scheme" content="light dark" />
+  <script src="assets/js/theme.js"></script>
   <link rel="stylesheet" href="assets/css/site.css" />
 </head>
 <body>
@@ -55,16 +57,19 @@
 
 <header class="site-head">
   <div class="wrap head-row">
-    <a class="brand" href="#top" aria-label="CampusFlow home"><img src="assets/img/campusflow-logo.webp" width="1200" height="316" alt="CampusFlow — School Management Portal" /></a>
+    <a class="brand" href="#top" aria-label="CampusFlow home"><img class="brand-mark" src="assets/img/campusflow-mark.webp" width="247" height="192" alt="" /><span class="brand-text"><span class="brand-name" translate="no"><span class="bn-c">Campus</span><span class="bn-f">Flow</span></span><span class="brand-sub">School Management Portal</span><span class="brand-tag">Your School in Your Pocket</span></span></a>
     <nav class="nav" id="nav" aria-label="Main">
       <a href="#features">Features</a>
       <a href="#app">Mobile app</a>
       <a href="#security">Security</a>
       <a href="#start">Getting started</a>
-      <a href="#pricing">Pricing</a>
       <a href="#faq">FAQ</a>
       <a href="#" data-portal hidden>Sign in</a>
     </nav>
+    <button class="theme-btn" type="button" aria-label="Switch to dark mode" title="Day / dark mode">
+      <svg class="icon i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="icon i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M1.5 12H4M20 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
+    </button>
     <a class="btn primary" href="#contact" data-href="whatsapp">Book a free demo</a>
     <button class="menu-btn" type="button" aria-label="Open menu" aria-controls="nav" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg></button>
   </div>
@@ -94,6 +99,9 @@
           <div class="bar"><i></i><i></i><i></i><span>School Admin dashboard</span></div>
           <img src="assets/img/screens/admin-dashboard.webp" width="1600" height="1000" alt="CampusFlow School Admin dashboard: today's attendance, sections not marked, teachers absent, fees collected and pending work" fetchpriority="high" />
         </div>
+        <div class="chip c1" aria-hidden="true"><span class="dot ok"><svg class="icon"><use href="#i-check"/></svg></span><div><b>Attendance marked</b><small>Class 3-A · 8:05 am</small></div></div>
+        <div class="chip c2" aria-hidden="true"><span class="dot gold"><svg class="icon"><use href="#i-wallet"/></svg></span><div><b>Fee received</b><small>Receipt sent to parent</small></div></div>
+        <div class="chip c3" aria-hidden="true"><span class="dot navy"><svg class="icon"><use href="#i-bell"/></svg></span><div><b>Homework posted</b><small>Science · Class 5-B</small></div></div>
         <div class="phone"><img src="assets/img/screens/app-home.webp" width="600" height="1299" alt="CampusFlow mobile app for parents: each child's attendance, homework, fee dues and results" /></div>
       </div>
     </div>
@@ -113,7 +121,7 @@
     <div class="wrap">
       <div class="section-head">
         <span class="eyebrow">Why CampusFlow</span>
-        <h2>Less paperwork. Fewer phone calls.</h2>
+        <h2>Less paperwork. <span class="grad">Fewer phone calls.</span></h2>
         <p class="lead">Every school juggles the same daily work. CampusFlow puts it in one place, so the office, teachers and parents all see the same up-to-date information.</p>
       </div>
       <div class="grid g4">
@@ -130,7 +138,7 @@
     <div class="wrap">
       <div class="section-head">
         <span class="eyebrow">Features</span>
-        <h2>Everything a school runs on</h2>
+        <h2>Everything a school <span class="grad">runs on</span></h2>
         <p class="lead">Start with the basics and switch on more modules as you grow. Every module works on the web, and the parts parents, students and teachers need are in the app.</p>
       </div>
       <div class="grid g3 feature">
@@ -230,7 +238,7 @@
     <div class="wrap">
       <div class="section-head">
         <span class="eyebrow">One portal, the right view for everyone</span>
-        <h2>Each person sees only what is theirs</h2>
+        <h2>Each person sees <span class="grad">only what is theirs</span></h2>
       </div>
       <div class="grid g4">
         <div class="card role"><h3><span class="ic navy"><svg class="icon"><use href="#i-school"/></svg></span>Principal &amp; office</h3><p>Admissions, staff, timetable, fees, results and reports — with approvals and an audit trail.</p></div>
@@ -270,7 +278,7 @@
     <div class="wrap">
       <div class="section-head">
         <span class="eyebrow">English and Urdu</span>
-        <h2>Made for schools in Pakistan</h2>
+        <h2>Made for schools <span class="grad">in Pakistan</span></h2>
         <p class="lead">Every screen is available in Urdu, right to left. Parents choose their language, and WhatsApp and SMS messages go out in Urdu too.</p>
       </div>
       <div class="card urdu-card">
@@ -288,7 +296,7 @@
     <div class="wrap">
       <div class="section-head">
         <span class="eyebrow">Security &amp; privacy</span>
-        <h2>Your school’s data stays your school’s</h2>
+        <h2>Your school’s data stays <span class="grad">your school’s</span></h2>
         <p class="lead">Children’s information needs care. CampusFlow is built so that each school, family and teacher sees only what they should.</p>
       </div>
       <div class="grid g3">
@@ -307,7 +315,7 @@
     <div class="wrap">
       <div class="section-head">
         <span class="eyebrow">Getting started</span>
-        <h2>Live in about four weeks</h2>
+        <h2>Live in about <span class="grad">four weeks</span></h2>
         <p class="lead">We set CampusFlow up with your school’s own classes, students and fees, and train your staff.</p>
       </div>
       <div class="grid g3 steps">
@@ -337,27 +345,24 @@
     </div>
   </section>
 
-  <!-- Pricing -->
-  <section class="section" id="pricing">
+  <!-- Included -->
+  <section class="section included-sec" id="included">
     <div class="wrap">
-      <div class="section-head">
-        <span class="eyebrow">Pricing</span>
-        <h2>Simple pricing per student</h2>
-      </div>
-      <div class="card price">
-        <p class="small">All modules, web portal and mobile app</p>
-        <div class="amount" data-fill="price">[PKR ___ per student per month]</div>
-        <p class="small">Yearly packages and multi-campus pricing available.</p>
-        <ul>
-          <li><svg class="icon"><use href="#i-check"/></svg>Setup with your school’s data</li>
-          <li><svg class="icon"><use href="#i-check"/></svg>Training for every role</li>
-          <li><svg class="icon"><use href="#i-check"/></svg>English and Urdu</li>
-          <li><svg class="icon"><use href="#i-check"/></svg>Android and iPhone app</li>
-          <li><svg class="icon"><use href="#i-check"/></svg>Daily encrypted backups</li>
-          <li><svg class="icon"><use href="#i-check"/></svg>Phone and WhatsApp support</li>
+      <div class="included">
+        <div class="included-head">
+          <span class="eyebrow">Included for every school</span>
+          <h2>Everything you need to go live</h2>
+          <p>No hidden extras for the essentials — we set it up, train your people and stay with you.</p>
+          <a class="btn primary" href="#contact" data-href="whatsapp"><svg class="icon"><use href="#i-chat"/></svg>Talk to us</a>
+        </div>
+        <ul class="inc-grid">
+          <li><span class="ic"><svg class="icon"><use href="#i-grid"/></svg></span><b>All modules</b><span>Web portal and mobile app</span></li>
+          <li><span class="ic"><svg class="icon"><use href="#i-file"/></svg></span><b>Setup with your data</b><span>Students, staff, fees imported</span></li>
+          <li><span class="ic"><svg class="icon"><use href="#i-users"/></svg></span><b>Training for every role</b><span>Office, teachers, accountant</span></li>
+          <li><span class="ic"><svg class="icon"><use href="#i-globe"/></svg></span><b>English and Urdu</b><span>Every screen, every message</span></li>
+          <li><span class="ic"><svg class="icon"><use href="#i-db"/></svg></span><b>Daily encrypted backups</b><span>Tested by restoring them</span></li>
+          <li><span class="ic"><svg class="icon"><use href="#i-call"/></svg></span><b>Phone and WhatsApp support</b><span>Real people who know schools</span></li>
         </ul>
-        <a class="btn primary" href="#contact" data-href="whatsapp">Ask for a quote</a>
-        <p class="small" style="margin-top:16px">SMS, WhatsApp and payment gateway charges are billed by those providers at their own rates.</p>
       </div>
     </div>
   </section>
@@ -402,12 +407,12 @@
   <div class="wrap">
     <div class="foot-grid">
       <div>
-        <img class="foot-logo" src="assets/img/campusflow-logo.webp" width="1200" height="316" alt="CampusFlow — School Management Portal" loading="lazy" />
+        <a class="brand on-dark" href="#top" aria-label="CampusFlow home"><img class="brand-mark" src="assets/img/campusflow-mark.webp" width="247" height="192" alt="" loading="lazy" /><span class="brand-text"><span class="brand-name" translate="no"><span class="bn-c">Campus</span><span class="bn-f">Flow</span></span><span class="brand-sub">School Management Portal</span><span class="brand-tag">Your School in Your Pocket</span></span></a>
         <p style="margin-top:16px">School management portal and mobile app for schools in Pakistan, in English and Urdu.</p>
       </div>
       <div>
         <h4>Product</h4>
-        <ul><li><a href="#features">Features</a></li><li><a href="#app">Mobile app</a></li><li><a href="#security">Security</a></li><li><a href="#pricing">Pricing</a></li></ul>
+        <ul><li><a href="#features">Features</a></li><li><a href="#app">Mobile app</a></li><li><a href="#security">Security</a></li><li><a href="#start">Getting started</a></li></ul>
       </div>
       <div>
         <h4>Company</h4>
