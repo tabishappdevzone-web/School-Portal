@@ -240,7 +240,7 @@ export class PlatformService {
         const purpose = u.status === 'invited' ? 'invite' : 'password_reset';
         const t = await issueUserToken(q, id, userId, purpose);
         await this.messaging.send({ tenantId: id, to: u.email || u.mobile, channel: u.email ? 'email' : 'sms', event: purpose.toUpperCase(),
-          text: purpose === 'invite' ? `Set your School Portal password: ${t.url}` : `Reset your School Portal password (valid 15 minutes): ${t.url}` });
+          text: purpose === 'invite' ? `Set your CampusFlow password: ${t.url}` : `Reset your CampusFlow password (valid 15 minutes): ${t.url}` });
         out = { ...out, sent: true, purpose, ...(config.devExposeCodes ? { devUrl: t.url } : {}) };
       }
       await audit(q, this.actor(a, id), `platform.admin_${action}`, 'app_user', userId, { status: u.status }, { ...by, status: out.status });

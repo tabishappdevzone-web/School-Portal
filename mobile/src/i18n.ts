@@ -13,7 +13,7 @@ const UR: Record<string, string> = {
   'School code not found': 'اسکول کوڈ نہیں ملا', 'Checking…': 'جانچ ہو رہی ہے…', 'Enter your password': 'اپنا پاس ورڈ لکھیں', Show: 'دکھائیں', Hide: 'چھپائیں',
   'Show password': 'پاس ورڈ دکھائیں', 'Hide password': 'پاس ورڈ چھپائیں', 'Remember this device': 'یہ ڈیوائس یاد رکھیں', 'Forgot password?': 'پاس ورڈ بھول گئے؟',
   'Two-step verification': 'دو مرحلہ تصدیق', 'Enter the code sent to your phone.': 'اپنے فون پر بھیجا گیا کوڈ لکھیں۔', Verify: 'تصدیق کریں',
-  'Open the web portal': 'ویب پورٹل کھولیں', 'Your school in your pocket': 'آپ کا اسکول، آپ کی جیب میں', 'Attendance · Diary · Fees · Results': 'حاضری · ڈائری · فیس · نتائج',
+  'Open the web portal': 'ویب پورٹل کھولیں', 'School Management Portal': 'اسکول مینجمنٹ پورٹل', 'Your school in your pocket': 'آپ کا اسکول، آپ کی جیب میں', 'Attendance · Diary · Fees · Results': 'حاضری · ڈائری · فیس · نتائج',
   'Use the mobile number or email the school has for you.': 'وہ موبائل نمبر یا ای میل استعمال کریں جو اسکول کے پاس درج ہے۔',
   'Use the login your school gave you.': 'وہ لاگ اِن استعمال کریں جو اسکول نے آپ کو دیا ہے۔',
   'Mark attendance, post diary and run lectures from your phone.': 'اپنے فون سے حاضری لگائیں، ڈائری لکھیں اور لیکچر لیں۔',

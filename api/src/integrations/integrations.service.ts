@@ -60,7 +60,7 @@ export class IntegrationsService {
       const cfg = await this.messaging.config(q, a.tenantId, kind);
       const school = (await q.one(`SELECT name FROM tenant WHERE id = $1`, [a.tenantId])).name;
       const tpl = kind === 'whatsapp' && cfg.provider !== 'dev' ? await this.messaging.template(q, a.tenantId, 'GENERIC', 'en') : null;
-      const r = await sendVia(kind, cfg, { tenantId: a.tenantId, to, subject: `${school}: test message`, text: `Test message from ${school} School Portal.`,
+      const r = await sendVia(kind, cfg, { tenantId: a.tenantId, to, subject: `${school}: test message`, text: `Test message from ${school} (CampusFlow).`,
         template: tpl ? { name: tpl.provider_template_name!, language: 'en', params: ['Test message', 'https://example.com'] } : undefined, event: 'TEST' });
       await audit(q, actor(a), 'integration.tested', 'tenant', a.tenantId, undefined, { kind, provider: cfg.provider, status: r.status });
       return { provider: cfg.provider, ...r };

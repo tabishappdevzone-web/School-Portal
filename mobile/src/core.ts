@@ -1,5 +1,5 @@
 /**
- * Core services for the School Portal mobile app (SRS 7.1, OD-10):
+ * Core services for the CampusFlow mobile app (SRS 7.1, OD-10):
  * configuration, secure token storage, the API client with refresh-token
  * rotation, an offline read cache and an outbox for offline attendance.
  * The app uses the same /api/v1 business APIs as the web portal (FR-API-02).

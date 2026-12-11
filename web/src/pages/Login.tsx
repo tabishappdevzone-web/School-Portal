@@ -1,4 +1,5 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
+import { FullLogo, LogoMark, Wordmark } from '../Brand';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
@@ -94,7 +95,6 @@ const BuildingOutline = () => (
 
 export function AuthLayout({ children, schoolName }: { children: ReactNode; schoolName?: string }) {
   const { t, lang, setLang, theme, toggleTheme } = useI18n();
-  const name = schoolName || t('School Portal');
   return (
     <div className="login" style={{ display: 'grid' }}>
       <svg className="lg-wave" viewBox="0 0 600 900" preserveAspectRatio="none" aria-hidden="true">
@@ -108,8 +108,9 @@ export function AuthLayout({ children, schoolName }: { children: ReactNode; scho
       </svg>
       <BuildingOutline />
       <section className="lg-left">
-        <div className="lg-brand"><div className="lg-badge"><Icon name="i-school" /></div>
-          <div><div className="lg-name" lang="en">{name}</div><div className="lg-bsub">{t('School Management Portal')}</div></div></div>
+        <div className="lg-brand">
+          <div className="lg-logo-card"><FullLogo /></div>
+          {schoolName && <div className="lg-school" lang="en">{schoolName}</div>}</div>
         <PortalIllustration />
         <h2 className="lg-hero">{t('Complete School Management in One Portal')}</h2>
         <svg className="lg-hswoosh" viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M4 9 Q120 0 236 6" /></svg>
@@ -123,7 +124,7 @@ export function AuthLayout({ children, schoolName }: { children: ReactNode; scho
       </section>
       <main className="login-main">
         <div className="lg-top">
-          <div className="lg-mbrand"><div className="lg-badge"><Icon name="i-school" /></div><b lang="en">{name}</b></div>
+          <div className="lg-mbrand"><LogoMark size={40} /><b><Wordmark /></b></div>
           <div className="lg-lang" role="group" aria-label="Language">
             <button className={lang === 'en' ? 'on' : ''} onClick={() => setLang('en')}>EN</button>
             <button className={lang === 'ur' ? 'on' : ''} onClick={() => setLang('ur')}>اردو</button>

@@ -1,6 +1,7 @@
 // Urdu for the text written directly in page code (SRS 2.2, 7.1). Generated from the page source and
 // reviewed by hand; i18n.tsx applies it to the rendered page when Urdu is chosen. Missing entries stay in English.
 export const UR_TEXT: Record<string, string> = {
+  "School Management Portal": "اسکول مینجمنٹ پورٹل",
   "— correction:": "— درستی:",
   "— effective": "— مؤثر",
   "— here is what was covered.": "— یہ ہے جو پڑھایا گیا۔",
@@ -1547,7 +1548,6 @@ export const UR_TEXT: Record<string, string> = {
   "School Leaving Certificate": "اسکول چھوڑنے کا سرٹیفکیٹ",
   "School name": "اسکول کا نام",
   "School office — about": "اسکول آفس — بارے میں",
-  "School Portal · v1.0 · SRS 2.4": "اسکول پورٹل · v1.0 · SRS 2.4",
   "School profile": "اسکول پروفائل",
   "School profile saved": "اسکول پروفائل محفوظ ہو گیا",
   "School starts": "اسکول شروع",

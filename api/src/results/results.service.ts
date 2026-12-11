@@ -485,7 +485,7 @@ export class ResultsService {
       doc.font('Helvetica').fontSize(9).fillColor('#1B2733');
       doc.moveTo(left, sy).lineTo(left + 160, sy).stroke('#4B5B6B'); doc.text('Class teacher', left, sy + 4);
       doc.moveTo(left + width - 160, sy).lineTo(left + width, sy).stroke('#4B5B6B'); doc.text('Principal', left + width - 160, sy + 4);
-      doc.fontSize(7.5).fillColor('#66788A').text(`Published ${new Date(c.publishedAt).toLocaleDateString('en-GB')} · School Portal`, left, doc.page.height - 60, { width, align: 'center' });
+      doc.fontSize(7.5).fillColor('#66788A').text(`Published ${new Date(c.publishedAt).toLocaleDateString('en-GB')} · CampusFlow`, left, doc.page.height - 60, { width, align: 'center' });
     });
   }
 

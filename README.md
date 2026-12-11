@@ -1,4 +1,8 @@
-# School Portal 1.0 — SRS roadmap phases 1 to 5
+# CampusFlow — School Management Portal 1.0 (SRS roadmap phases 1 to 5)
+
+Product name **CampusFlow**, tagline "School Management Portal" (logo line: "Your School in Your Pocket").
+The original 3D logo is `docs/brand/campusflow-logo-3d.webp`; the web cuts (full logo, square emblem) are in
+`web/public/brand/` and used through `web/src/Brand.tsx`; the app icons are in `mobile/assets/`.
 
 Multi-tenant school management portal built from **SRS v2.4** (`docs/`).
 This release delivers all five delivery phases of the SRS roadmap (section 15):

@@ -44,7 +44,7 @@ async function bootstrap() {
     const ctx = await NestFactory.createApplicationContext(AppModule, { logger });
     await checkDatabaseRole(ctx);
     ctx.enableShutdownHooks();
-    logger.log('School Portal worker started (scheduler and queues; no HTTP).', 'Bootstrap');
+    logger.log('CampusFlow worker started (scheduler and queues; no HTTP).', 'Bootstrap');
     return;
   }
 
@@ -94,7 +94,7 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   await app.listen(config.port);
-  new Logger('Bootstrap').log(`School Portal API listening on http://localhost:${config.port}/api/v1 (role: ${config.appRole})`);
+  new Logger('Bootstrap').log(`CampusFlow API listening on http://localhost:${config.port}/api/v1 (role: ${config.appRole})`);
   if (config.devExposeCodes) new Logger('Bootstrap').warn('DEV_EXPOSE_CODES is on: OTPs and invitation links are returned in responses. Never enable this in production.');
 }
 bootstrap();

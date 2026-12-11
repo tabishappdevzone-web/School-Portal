@@ -59,10 +59,10 @@ export async function ensureUser(
     const t = await issueUserToken(q, tenantId, u!.id, 'invite');
     invitation = { url: t.url, expiresAt: t.expiresAt };
     await messaging.send({ tenantId, to: p.email || p.mobile!, channel: p.email ? 'email' : 'sms', event: 'INVITATION',
-      text: `You have been invited to the School Portal. Set your password: ${t.url} (valid ${config.invitationDays} days)` });
+      text: `You have been invited to CampusFlow. Set your password: ${t.url} (valid ${config.invitationDays} days)` });
   } else {
     await messaging.send({ tenantId, to: p.mobile!, channel: 'sms', event: 'INVITATION',
-      text: `Your School Portal account is ready. Sign in with your mobile number and the one-time code we send you: ${config.publicWebUrl}/sign-in` });
+      text: `Your CampusFlow account is ready. Sign in with your mobile number and the one-time code we send you: ${config.publicWebUrl}/sign-in` });
   }
   return { userId: u!.id, created: true, invitation };
 }
@@ -211,7 +211,7 @@ export class UsersService {
       const purpose = u.status === 'invited' ? 'invite' : 'password_reset';
       const t = await issueUserToken(q, a.tenantId, id, purpose);
       await this.messaging.send({ tenantId: a.tenantId, to: u.email || u.mobile, channel: u.email ? 'email' : 'sms', event: purpose.toUpperCase(),
-        text: purpose === 'invite' ? `Set your School Portal password: ${t.url}` : `Reset your School Portal password (valid 15 minutes): ${t.url}` });
+        text: purpose === 'invite' ? `Set your CampusFlow password: ${t.url}` : `Reset your CampusFlow password (valid 15 minutes): ${t.url}` });
       await audit(q, actor(a), purpose === 'invite' ? 'user.invitation_resent' : 'user.reset_link_sent', 'app_user', id);
       return { sent: true, expiresAt: t.expiresAt, ...(config.devExposeCodes ? { devUrl: t.url } : {}) };
     });

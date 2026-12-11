@@ -136,14 +136,14 @@ async function genericHttp(cfg: ProviderConfig, m: SendInput): Promise<SendResul
 async function smtp(cfg: ProviderConfig, m: SendInput): Promise<SendResult> {
   const t = nodemailer.createTransport({ host: cfg.publicConfig.host, port: Number(cfg.publicConfig.port || 587), secure: String(cfg.publicConfig.secure) === 'true',
     auth: { user: cfg.publicConfig.user || cfg.publicConfig.from, pass: cfg.secret.password } });
-  const info = await t.sendMail({ from: cfg.publicConfig.from, to: m.to, subject: m.subject || 'School Portal', text: m.text });
+  const info = await t.sendMail({ from: cfg.publicConfig.from, to: m.to, subject: m.subject || 'CampusFlow', text: m.text });
   return { providerMessageId: info.messageId, status: 'sent' };
 }
 
 async function postmark(cfg: ProviderConfig, m: SendInput): Promise<SendResult> {
   const r = await fetch('https://api.postmarkapp.com/email', {
     method: 'POST', headers: { 'X-Postmark-Server-Token': cfg.secret.serverToken, 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ From: cfg.publicConfig.from, To: m.to, Subject: m.subject || 'School Portal', TextBody: m.text, MessageStream: cfg.publicConfig.messageStream || 'outbound' }),
+    body: JSON.stringify({ From: cfg.publicConfig.from, To: m.to, Subject: m.subject || 'CampusFlow', TextBody: m.text, MessageStream: cfg.publicConfig.messageStream || 'outbound' }),
   });
   const j: any = await r.json().catch(() => ({}));
   if (!r.ok || j.ErrorCode) return { providerMessageId: `fail_${crypto.randomUUID()}`, status: 'failed', errorCode: String(j.ErrorCode ?? r.status), errorDetail: j.Message };

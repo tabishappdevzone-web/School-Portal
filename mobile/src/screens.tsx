@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { addDays, api, ApiError, cachedGet, DEFAULT_SCHOOL, errorText, lastSchool, request, fmtDate, fmtTime, localToday, OfflineError, outbox, OutboxItem, qs, rs, WEB_URL } from './core';
 import { release2Links, release2Route } from './release2';
@@ -68,8 +68,11 @@ export function SignInScreen() {
           <View style={[ls.blob, { width: 110, height: 110, bottom: 10, left: -40 }]} />
           <View style={ls.topRow}>
             <View style={ls.brandRow}>
-              <View style={ls.logo}><Text style={{ fontSize: 18 }}>🎓</Text></View>
-              <Text style={ls.brand}>School Portal</Text>
+              <Image source={require('../assets/splash-icon.png')} style={ls.logo} accessibilityIgnoresInvertColors />
+              <View>
+                <Text style={ls.brand} accessibilityLabel="CampusFlow">Campus<Text style={ls.brandFlow}>Flow</Text></Text>
+                <Text style={ls.tagline}>{app.t('School Management Portal')}</Text>
+              </View>
             </View>
             <Pressable onPress={() => app.setLang(app.lang === 'en' ? 'ur' : 'en')} accessibilityRole="button" accessibilityLabel={app.t('Language')} style={ls.langBtn}>
               <Text style={{ color: '#fff', fontWeight: '600' }}>{app.lang === 'en' ? 'اردو' : 'English'}</Text>
@@ -147,8 +150,10 @@ const ls = StyleSheet.create({
   blob: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.08)' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logo: { width: 34, height: 34, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
-  brand: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  logo: { width: 48, height: 48, borderRadius: 12, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)' },
+  brand: { color: '#fff', fontWeight: '800', fontSize: 18, letterSpacing: -0.2, writingDirection: 'ltr' },
+  brandFlow: { color: '#8FF0DE' },
+  tagline: { color: 'rgba(255,255,255,0.85)', fontSize: 11.5, marginTop: 1 },
   langBtn: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
   heroTitle: { color: '#fff', fontSize: 24, fontWeight: '800', marginTop: 26 },
   heroSub: { color: 'rgba(255,255,255,0.85)', fontSize: 14, marginTop: 4 },

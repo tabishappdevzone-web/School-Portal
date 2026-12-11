@@ -53,7 +53,7 @@ export function tablePdf(t: PdfTable): Promise<Buffer> {
     });
     if (!t.rows.length) doc.text('No records.', left, doc.y + 6);
     doc.moveDown(1).font('Helvetica').fontSize(7.5).fillColor('#66788A')
-      .text(`${t.footnote ? t.footnote + ' · ' : ''}Generated ${new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' })} · School Portal`, left);
+      .text(`${t.footnote ? t.footnote + ' · ' : ''}Generated ${new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' })} · CampusFlow`, left);
     doc.end();
   });
 }

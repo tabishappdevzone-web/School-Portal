@@ -11,7 +11,7 @@ function PublicFrame({ school, children }: { school?: string; children: ReactNod
       <div className="public-wrap">
         <div className="public-head">
           <div className="brand-logo" style={{ width: 42, height: 42, borderRadius: 10, background: 'var(--primary)', color: '#fff', display: 'grid', placeItems: 'center' }}><Icon name="i-school" /></div>
-          <div><b style={{ fontSize: 18 }}>{school || t('School Portal')}</b><div className="muted small">{t('Admission form')}</div></div>
+          <div><b style={{ fontSize: 18 }}>{school || 'CampusFlow'}</b><div className="muted small">{t('Admission form')}</div></div>
           <div className="right row">
             <button className="pill-btn" onClick={() => setLang(lang === 'en' ? 'ur' : 'en')}>EN / اردو</button>
             <button className="icon-btn" onClick={toggleTheme} aria-label="Toggle dark mode"><Icon name={theme === 'dark' ? 'i-sun' : 'i-moon'} /></button>

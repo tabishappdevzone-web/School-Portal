@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
+import { LogoMark, Wordmark, TAGLINE } from './Brand';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api, qs } from './api';
 import { useAuth } from './auth';
@@ -90,7 +91,7 @@ export default function Shell() {
     <div className="app" style={{ display: 'grid' }}>
       <aside className={`sidebar ${side ? 'open' : ''}`} aria-label="Main navigation">
         <div className="brand">
-          <div className="brand-logo"><Icon name="i-school" size="lg" /></div>
+          <LogoMark size={38} title="CampusFlow" />
           <div><b>{me.tenant.name}</b><small>{roleLabel(me.activeRole)}</small></div>
         </div>
         <nav className="nav">
@@ -112,7 +113,7 @@ export default function Shell() {
             <NavLink to="/account" className={({ isActive }) => (isActive ? 'active' : '')}><Icon name="i-settings" /> <span>{t('My account')}</span></NavLink>
           </div>
         </nav>
-        <div className="side-foot">School Portal · v1.0 · SRS 2.4</div>
+        <div className="side-foot"><Wordmark className="sm" /> · v1.0 · {t(TAGLINE)}</div>
       </aside>
 
       <div className="main">

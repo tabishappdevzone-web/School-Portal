@@ -87,7 +87,7 @@ export class AuthService {
        VALUES ($1,$2,$3,$4,$5, now() + ($6 || ' seconds')::interval)`,
       [tenantId, mobile, purpose, hmac(`${mobile}:${purpose}:${code}`), channel, String(config.otpValiditySeconds)]);
     await this.messaging.send({ tenantId, to: mobile, channel, event: 'OTP',
-      text: `Your School Portal verification code is ${code}. It expires in 5 minutes. Do not share it.` });
+      text: `Your CampusFlow verification code is ${code}. It expires in 5 minutes. Do not share it.` });
     return code;
   }
 

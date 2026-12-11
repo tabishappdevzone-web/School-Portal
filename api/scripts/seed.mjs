@@ -119,7 +119,7 @@ const settings = (prefix, extra = {}) => JSON.stringify({
 await client.query('BEGIN');
 try {
   // ---------------------------------------------------------------- platform
-  const platform = await one(`INSERT INTO tenant (code, name, settings) VALUES ('platform', 'School Portal Platform', '{}') RETURNING id`);
+  const platform = await one(`INSERT INTO tenant (code, name, settings) VALUES ('platform', 'CampusFlow Platform', '{}') RETURNING id`);
   await user(platform.id, 'Platform Operator', { email: 'superadmin@schoolportal.pk', mobile: '+923000000001', roles: ['super_admin'] });
 
   // ------------------------------------------------------- Bright Future School

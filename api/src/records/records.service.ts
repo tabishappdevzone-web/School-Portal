@@ -475,7 +475,7 @@ function renderCertificate(c: any, t: { name: string; settings: any }): Promise<
     });
     doc.font('Helvetica').fontSize(8).fillColor('#66788A')
       .text(`School stamp`, M, sy - 60, { width: 120 })
-      .text(`${CERT_TITLE[kind]} ${c.serial_no} · issued from the school's records · School Portal`, M, H - 62, { width: W - 2 * M, align: 'center' });
+      .text(`${CERT_TITLE[kind]} ${c.serial_no} · issued from the school's records · CampusFlow`, M, H - 62, { width: W - 2 * M, align: 'center' });
   }, { size: 'A4', margin: 0 });
 }
 
@@ -578,7 +578,7 @@ export function renderAcknowledgement(x: {
       .fillColor('#0F6D6D').text(track, { link: track, underline: true });
     drawQr(doc, track, W - M - 78, doc.page.height - 150, 78);
     doc.font('Helvetica').fontSize(8).fillColor('#66788A')
-      .text(`This acknowledgement confirms receipt only; it is not an offer of admission. Generated ${new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' })} · School Portal`,
+      .text(`This acknowledgement confirms receipt only; it is not an offer of admission. Generated ${new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi' })} · CampusFlow`,
         M, doc.page.height - 60, { width: W - 2 * M - 90 });
   }, { size: 'A4', margin: 0 });
 }

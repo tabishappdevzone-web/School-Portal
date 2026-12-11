@@ -13,7 +13,7 @@ const fmt = (d: string | Date, tz: string) => new Date(d).toLocaleString('en-GB'
 export function ics(uid: string, title: string, start: string | Date, end: string | Date, location: string, description = '') {
   const z = (d: string | Date) => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const esc = (s: string) => s.replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//School Portal//EN', 'BEGIN:VEVENT', `UID:${uid}@schoolportal`, `DTSTAMP:${z(new Date())}`,
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CampusFlow//EN', 'BEGIN:VEVENT', `UID:${uid}@schoolportal`, `DTSTAMP:${z(new Date())}`,
     `DTSTART:${z(start)}`, `DTEND:${z(end)}`, `SUMMARY:${esc(title)}`, `LOCATION:${esc(location)}`, `DESCRIPTION:${esc(description)}`,
     'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 }
