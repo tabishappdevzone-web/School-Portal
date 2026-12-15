@@ -24,7 +24,12 @@ export const DAY = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export type SectionOpt = { id: string; label: string; classId: string; className: string; sessionId: string; sessionName: string; campusName: string; studentCount: number; classTeacherName?: string; classTeacherId?: string };
 
-export const useSections = (sessionId?: string) => useAsync<SectionOpt[]>(() => api.get(`/sections${qs({ sessionId })}`), [sessionId]);
+/** Sections list; empty for roles without school.view (students, parents, librarian…), which the API would refuse with 403. */
+export function useSections(sessionId?: string) {
+  const { can } = useAuth();
+  const allowed = can('school.view', 'school.configure');
+  return useAsync<SectionOpt[]>(() => (allowed ? api.get(`/sections${qs({ sessionId })}`) : Promise.resolve([])), [sessionId, allowed]);
+}
 export const useSessions = () => useAsync<any[]>(() => api.get('/sessions'), []);
 export const useCampuses = () => useAsync<any[]>(() => api.get('/campuses'), []);
 export const useClasses = () => useAsync<any[]>(() => api.get('/classes'), []);
