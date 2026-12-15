@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "pk.schoolportal.app"
+      "bundleIdentifier": "com.campusflow.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "pk.schoolportal.app",
+      "package": "com.campusflow.app",
       "permissions": [
         "POST_NOTIFICATIONS"
       ]
@@ -36,7 +36,7 @@
         }
       ]
     ],
-    "scheme": "schoolportal",
+    "scheme": "campusflow",
     "extra": {
       "note": "Run \"npx eas-cli@latest init\" to add extra.eas.projectId (needed for push tokens)."
     }
